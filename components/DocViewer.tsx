@@ -20,6 +20,7 @@ export default function DocViewer({ path, onNavigate }: Props) {
   const [doc, setDoc] = useState<DocData | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
+  const [knownSources, setKnownSources] = useState<string[]>(["cursor"]);
   const abortRef = useRef<AbortController | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -54,10 +55,23 @@ export default function DocViewer({ path, onNavigate }: Props) {
     if (path) void load(path);
   }, [path, load]);
 
+  useEffect(() => {
+    fetch("/api/meta?sources=1")
+      .then((r) => r.json())
+      .then((d) => setKnownSources(d.sources ?? ["cursor"]))
+      .catch(() => {});
+  }, []);
+
   const handleRelated = (e: React.MouseEvent, href: string) => {
     e.preventDefault();
     const target = href.replace(/^\/doc\//, "");
-    if (target) onNavigate(target);
+    if (!target) return;
+    const seg = target.split("/");
+    if (knownSources.includes(seg[0])) {
+      onNavigate(`${seg[0]}:${seg.slice(1).join("/")}`);
+    } else {
+      onNavigate(target);
+    }
   };
 
   const scrollToAnchor = (e: React.MouseEvent, id: string) => {
@@ -90,13 +104,17 @@ export default function DocViewer({ path, onNavigate }: Props) {
     );
   }
 
-  const breadcrumbs = doc.path.split("/");
+  const breadcrumbSource = doc.path.includes(":") ? doc.path.split(":")[0] : "cursor";
+  const breadcrumbRel = doc.path.includes(":") ? doc.path.split(":")[1] : doc.path;
+  const breadcrumbs = breadcrumbRel.split("/");
   const showToc = doc.toc.length > 1;
 
   return (
     <div ref={rootRef} className="h-full overflow-y-auto px-5 py-4">
       <div className="max-w-3xl mx-auto">
         <div className="flex items-center gap-1.5 text-xs text-gray-700 font-mono mb-2.5 flex-wrap">
+          <span className="text-teal-700">{breadcrumbSource}</span>
+          <span className="text-gray-400">/</span>
           {breadcrumbs.map((seg, i) => {
             const isLast = i === breadcrumbs.length - 1;
             return (

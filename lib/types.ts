@@ -17,6 +17,7 @@ export interface ParsedDoc {
 
 export interface DocRecord {
   id: string;
+  source: string;
   path: string;
   title: string;
   description: string;

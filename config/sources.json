@@ -1,0 +1,17 @@
+{
+  "sources": [
+    {
+      "name": "cursor",
+      "root": "./content",
+      "include": ["docs", "rules", "skills", "scripts"],
+      "includeRootMd": true,
+      "typePrefixRules": {
+        "rules/": "rule",
+        "skills/": "skill",
+        "scripts/": "script"
+      },
+      "indexPattern": "docs/index/*-index.md",
+      "defaultType": "doc"
+    }
+  ]
+}

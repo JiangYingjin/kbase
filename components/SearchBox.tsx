@@ -53,11 +53,13 @@ export default function SearchBox({ onSelect }: Props) {
   const [loading, setLoading] = useState(false);
   const [active, setActive] = useState(-1);
   const [filter, setFilter] = useState("");
+  const [sources, setSources] = useState<string[]>([]);
+  const [sourceFilter, setSourceFilter] = useState("");
   const abortRef = useRef<AbortController | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const runSearch = useCallback(
-    async (query: string, typeFilter: string) => {
+    async (query: string, typeFilter: string, srcFilter: string = "") => {
       if (abortRef.current) abortRef.current.abort();
       const controller = new AbortController();
       abortRef.current = controller;
@@ -70,6 +72,7 @@ export default function SearchBox({ onSelect }: Props) {
       try {
         const params = new URLSearchParams({ q: query });
         if (typeFilter) params.set("type", typeFilter);
+        if (srcFilter) params.set("source", srcFilter);
         const res = await fetch(`/api/search?${params}`, {
           signal: controller.signal,
         });
@@ -93,9 +96,16 @@ export default function SearchBox({ onSelect }: Props) {
   );
 
   useEffect(() => {
-    const timer = setTimeout(() => void runSearch(q, filter), 150);
+    const timer = setTimeout(() => void runSearch(q, filter, sourceFilter), 150);
     return () => clearTimeout(timer);
-  }, [q, filter, runSearch]);
+  }, [q, filter, sourceFilter, runSearch]);
+
+  useEffect(() => {
+    fetch("/api/meta?sources=1")
+      .then((r) => r.json())
+      .then((d) => setSources(d.sources ?? []))
+      .catch(() => {});
+  }, []);
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "ArrowDown") {
@@ -145,6 +155,24 @@ export default function SearchBox({ onSelect }: Props) {
           </button>
         ))}
       </div>
+
+      {sources.length > 1 && (
+        <div className="flex gap-1.5 mt-1.5 flex-wrap">
+          {["", ...sources].map((src) => (
+            <button
+              key={src}
+              onClick={() => setSourceFilter(src)}
+              className={`px-2.5 py-0.5 rounded-full text-[11px] border transition-colors ${
+                sourceFilter === src
+                  ? "bg-teal-100 text-teal-700 border-teal-200"
+                  : "bg-panel text-gray-600 border-edge hover:border-teal-300"
+              }`}
+            >
+              {src === "" ? "全部源" : src}
+            </button>
+          ))}
+        </div>
+      )}
 
       {results.length > 0 && (
         <ul className="mt-2.5 space-y-1">

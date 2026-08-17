@@ -2,7 +2,7 @@ import "dotenv/config";
 import http from "node:http";
 import path from "node:path";
 import chokidar from "chokidar";
-import { CURSOR_ROOT, INCLUDE_DIRS } from "../lib/paths";
+import { loadSources } from "../lib/sources";
 import { diffAndIndex } from "../lib/index";
 import { ensureCacheDir } from "../lib/cache";
 
@@ -38,10 +38,11 @@ async function runDiff(reason: string): Promise<void> {
 }
 
 function startWatcher(): void {
-  const watchPaths = [
-    ...INCLUDE_DIRS.map((d) => path.join(CURSOR_ROOT, d)),
-    path.join(CURSOR_ROOT, "*.md"),
-  ];
+  const watchPaths: string[] = [];
+  for (const src of loadSources()) {
+    watchPaths.push(...src.include.map((d) => path.join(src.root, d)));
+    if (src.includeRootMd) watchPaths.push(path.join(src.root, "*.md"));
+  }
   let timer: NodeJS.Timeout | null = null;
   const schedule = () => {
     if (timer) clearTimeout(timer);
@@ -61,7 +62,7 @@ function startWatcher(): void {
   watcher.on("addDir", schedule);
   watcher.on("unlinkDir", schedule);
   watcher.on("error", (e) => console.error("[indexer] watcher error:", e));
-  console.log(`[indexer] watching ${CURSOR_ROOT} (debounce ${DEBOUNCE_MS}ms)`);
+  console.log(`[indexer] watching ${loadSources().map((s) => s.name).join(",")} (debounce ${DEBOUNCE_MS}ms)`);
 }
 
 function startManageServer(): void {

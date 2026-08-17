@@ -6,11 +6,13 @@ export async function GET(req: NextRequest) {
   const q = sp.get("q") ?? "";
   const type = sp.get("type") ?? "";
   const domain = sp.get("domain") ?? "";
+  const source = sp.get("source") ?? "";
   const page = Math.max(1, Number(sp.get("page") ?? "1"));
 
   const filters: string[] = [];
   if (type) filters.push(`type = "${type}"`);
   if (domain) filters.push(`domain = "${domain}"`);
+  if (source) filters.push(`source = "${source}"`);
 
   const r = await getMeili().index(MEILI_INDEX).search(q, {
     limit: 30,

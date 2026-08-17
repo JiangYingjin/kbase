@@ -3,50 +3,59 @@ import path from "node:path";
 import { sha1 } from "./hash";
 import { readCache, writeCache } from "./cache";
 import { renderMarkdown } from "./renderer";
-import { CURSOR_ROOT, MAX_FILE_SIZE } from "./paths";
+import { loadSources, parseDocPath, MAX_FILE_SIZE } from "./sources";
 import type { ParsedDoc } from "./types";
 
 export interface DocResult {
+  source: string;
+  relPath: string;
   parsed: ParsedDoc;
   contentHash: string;
 }
 
 export async function getDocContent(
-  relPath: string,
-  root: string = CURSOR_ROOT
+  docPath: string
 ): Promise<DocResult | null> {
-  const abs = path.join(root, relPath);
+  const { source, relPath } = parseDocPath(docPath);
+  const src = loadSources().find((s) => s.name === source);
+  if (!src) return null;
+  const abs = path.join(src.root, relPath);
   const stat = await fsp.stat(abs).catch(() => null);
   if (!stat || !stat.isFile() || stat.size > MAX_FILE_SIZE) return null;
   const buf = await fsp.readFile(abs).catch(() => null);
   if (!buf) return null;
   const contentHash = sha1(buf);
 
-  const cached = await readCache(relPath, contentHash);
+  const cached = await readCache(source, relPath, contentHash);
   if (cached) {
-    return { parsed: JSON.parse(cached.parsedJson) as ParsedDoc, contentHash };
+    return {
+      source,
+      relPath,
+      parsed: JSON.parse(cached.parsedJson) as ParsedDoc,
+      contentHash,
+    };
   }
 
-  const parsed = await renderMarkdown(buf.toString("utf8"), relPath);
-  await writeCache(relPath, contentHash, {
+  const parsed = await renderMarkdown(buf.toString("utf8"), relPath, source);
+  await writeCache(source, relPath, contentHash, {
     html: parsed.html,
     parsedJson: JSON.stringify(parsed),
   });
-  return { parsed, contentHash };
+  return { source, relPath, parsed, contentHash };
 }
 
 export function safeRelPath(parts: string[]): string | null {
   if (parts.length === 0) return null;
-  const rel = path.posix.join(...parts);
-  const normalized = path.normalize(rel);
+  const raw = path.posix.join(...parts);
+  const normalized = path.normalize(raw);
   if (
     normalized.startsWith("..") ||
     path.isAbsolute(normalized) ||
-    normalized !== rel
+    normalized !== raw
   ) {
     return null;
   }
-  return rel;
+  return raw;
 }
 
 export function stripFirstH1(html: string): string {

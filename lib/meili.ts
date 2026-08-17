@@ -2,7 +2,7 @@ import { MeiliSearch } from "meilisearch";
 import type { DocRecord } from "./types";
 
 export const MEILI_HOST = process.env.MEILI_HOST ?? "http://127.0.0.1:8040";
-export const MEILI_INDEX = "cursor-docs";
+export const MEILI_INDEX = "kbase";
 
 let client: MeiliSearch | null = null;
 
@@ -27,7 +27,7 @@ export async function ensureIndexSettings(): Promise<void> {
   }
   await index.updateSettings({
     searchableAttributes: ["description", "title", "content", "path"],
-    filterableAttributes: ["type", "domain", "isIndex"],
+    filterableAttributes: ["type", "domain", "isIndex", "source"],
     sortableAttributes: ["mtime"],
     pagination: { maxTotalHits: 10000 },
     synonyms: {

@@ -45,7 +45,7 @@ interface TokenLike {
   attrSet(name: string, value: string): void;
 }
 
-export function rewriteHref(href: string, relPath: string): string {
+export function rewriteHref(href: string, relPath: string, source: string = "cursor"): string {
   if (/^(https?:|mailto:|tel:|#)/i.test(href)) return href;
   const hashIdx = href.indexOf("#");
   const hashPart = hashIdx >= 0 ? href.slice(hashIdx) : "";
@@ -56,12 +56,13 @@ export function rewriteHref(href: string, relPath: string): string {
   const joined = rawPath.startsWith("/")
     ? rawPath.replace(/^\/+/, "")
     : path.posix.join(dir, rawPath);
-  return `/doc/${joined}${hashPart}`;
+  return `/doc/${source}/${joined}${hashPart}`;
 }
 
 export async function renderMarkdown(
   raw: string,
-  relPath: string
+  relPath: string,
+  source: string = "cursor"
 ): Promise<ParsedDoc> {
   let data: Record<string, unknown> = {};
   let content = raw;
@@ -101,7 +102,7 @@ export async function renderMarkdown(
   md.renderer.rules.link_open = (tokens, idx, options, _env, self) => {
     const token = tokens[idx];
     const href = token.attrGet("href");
-    if (href) token.attrSet("href", rewriteHref(href, relPath));
+    if (href) token.attrSet("href", rewriteHref(href, relPath, source));
     return self.renderToken(tokens, idx, options);
   };
 

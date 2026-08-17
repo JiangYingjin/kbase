@@ -4,14 +4,15 @@ import { sha1 } from "./hash";
 import { readCache, writeCache } from "./cache";
 import { renderMarkdown } from "./renderer";
 import {
-  CURSOR_ROOT,
-  INCLUDE_DIRS,
+  loadSources,
   isIncluded,
   inferType,
   inferDomain,
   isIndexDoc,
   MAX_FILE_SIZE,
-} from "./paths";
+  formatDocPath,
+  type SourceConfig,
+} from "./sources";
 import type { DocRecord, ParsedDoc } from "./types";
 import {
   ensureIndexSettings,
@@ -21,34 +22,38 @@ import {
 } from "./meili";
 
 export interface FileEntry {
+  source: string;
   relPath: string;
   absPath: string;
 }
 
-export async function listFiles(root: string = CURSOR_ROOT): Promise<FileEntry[]> {
+export async function listFiles(): Promise<FileEntry[]> {
   const out: FileEntry[] = [];
-  const topDirs = [...INCLUDE_DIRS];
-  for (const dir of topDirs) {
-    const abs = path.join(root, dir);
-    try {
-      const entries = await fsp.readdir(abs, { recursive: true, withFileTypes: true });
-      for (const e of entries) {
-        if (!e.isFile()) continue;
-        const absPath = e.parentPath
-          ? path.join(e.parentPath, e.name)
-          : path.join(abs, e.name);
-        const rel = path.relative(root, absPath);
-        if (isIncluded(rel)) out.push({ relPath: rel, absPath });
+  for (const src of loadSources()) {
+    for (const dir of src.include) {
+      const abs = path.join(src.root, dir);
+      try {
+        const entries = await fsp.readdir(abs, { recursive: true, withFileTypes: true });
+        for (const e of entries) {
+          if (!e.isFile()) continue;
+          const absPath = e.parentPath
+            ? path.join(e.parentPath, e.name)
+            : path.join(abs, e.name);
+          const rel = path.relative(src.root, absPath);
+          if (isIncluded(rel, src)) out.push({ source: src.name, relPath: rel, absPath });
+        }
+      } catch {
+        /* dir missing */
       }
-    } catch {
-      /* dir missing */
     }
-  }
-  const rootEntries = await fsp.readdir(root, { withFileTypes: true }).catch(() => []);
-  for (const e of rootEntries) {
-    if (!e.isFile()) continue;
-    const rel = e.name;
-    if (isIncluded(rel)) out.push({ relPath: rel, absPath: path.join(root, e.name) });
+    if (src.includeRootMd) {
+      const rootEntries = await fsp.readdir(src.root, { withFileTypes: true }).catch(() => []);
+      for (const e of rootEntries) {
+        if (!e.isFile()) continue;
+        const rel = e.name;
+        if (isIncluded(rel, src)) out.push({ source: src.name, relPath: rel, absPath: path.join(src.root, e.name) });
+      }
+    }
   }
   return out;
 }
@@ -59,25 +64,27 @@ export interface BuildResult {
 }
 
 export async function buildRecord(
-  relPath: string,
-  root: string = CURSOR_ROOT
+  source: string,
+  relPath: string
 ): Promise<BuildResult> {
-  const absPath = path.join(root, relPath);
+  const src = loadSources().find((s) => s.name === source);
+  if (!src) throw new Error(`unknown source: ${source}`);
+  const absPath = path.join(src.root, relPath);
   const stat = await fsp.stat(absPath);
   if (stat.size > MAX_FILE_SIZE) {
-    throw new Error(`file too large: ${relPath} (${stat.size})`);
+    throw new Error(`file too large: ${source}:${relPath} (${stat.size})`);
   }
   const buf = await fsp.readFile(absPath);
   const contentHash = sha1(buf);
 
-  const cached = await readCache(relPath, contentHash);
+  const cached = await readCache(source, relPath, contentHash);
   let parsed: ParsedDoc;
   let fresh = false;
   if (cached) {
     parsed = JSON.parse(cached.parsedJson) as ParsedDoc;
   } else {
-    parsed = await renderMarkdown(buf.toString("utf8"), relPath);
-    await writeCache(relPath, contentHash, {
+    parsed = await renderMarkdown(buf.toString("utf8"), relPath, source);
+    await writeCache(source, relPath, contentHash, {
       html: parsed.html,
       parsedJson: JSON.stringify(parsed),
     });
@@ -85,14 +92,15 @@ export async function buildRecord(
   }
 
   const record: DocRecord = {
-    id: sha1(relPath),
-    path: relPath,
+    id: sha1(`${source}:${relPath}`),
+    source,
+    path: formatDocPath(source, relPath),
     title: parsed.title,
     description: parsed.description,
     content: parsed.text,
-    type: inferType(relPath),
-    domain: inferDomain(relPath),
-    isIndex: isIndexDoc(relPath),
+    type: inferType(relPath, src),
+    domain: inferDomain(relPath, src),
+    isIndex: isIndexDoc(relPath, src),
     mtime: stat.mtimeMs,
     size: stat.size,
     contentHash,
@@ -107,25 +115,23 @@ export interface DiffResult {
   freshRendered: number;
 }
 
-export async function diffAndIndex(
-  root: string = CURSOR_ROOT
-): Promise<DiffResult> {
+export async function diffAndIndex(): Promise<DiffResult> {
   await ensureIndexSettings();
-  const files = await listFiles(root);
-  const fileMap = new Map(files.map((f) => [f.relPath, f]));
+  const files = await listFiles();
+  const fileMap = new Map(files.map((f) => [formatDocPath(f.source, f.relPath), f]));
   const indexed = await getIndexedDocs();
 
   const toUpsert: DocRecord[] = [];
   let freshRendered = 0;
   for (const f of files) {
     try {
-      const { record, fresh } = await buildRecord(f.relPath, root);
+      const { record, fresh } = await buildRecord(f.source, f.relPath);
       if (fresh) freshRendered += 1;
       if (fresh || indexed.get(record.path) !== record.contentHash) {
         toUpsert.push(record);
       }
     } catch (e) {
-      console.error(`[index] skip ${f.relPath}:`, (e as Error).message);
+      console.error(`[index] skip ${f.source}:${f.relPath}:`, (e as Error).message);
     }
   }
 
@@ -138,4 +144,8 @@ export async function diffAndIndex(
   await removeDocs(toRemove);
 
   return { upserted: toUpsert.length, removed: toRemove.length, freshRendered };
+}
+
+export function sourceOf(src: SourceConfig): SourceConfig {
+  return src;
 }

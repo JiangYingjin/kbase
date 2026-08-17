@@ -13,11 +13,16 @@ interface Props {
   selected: string | null;
 }
 
-const ROOT_DIRS = ["docs", "rules", "skills", "scripts"];
 const FILE_RE = /\.(md|mdc)$/i;
 
+interface SourceRoot {
+  source: string;
+  include: string[];
+  children: TreeNode[] | null;
+}
+
 export default function FileBrowser({ onSelect, selected }: Props) {
-  const [roots, setRoots] = useState<TreeNode[] | null>(null);
+  const [roots, setRoots] = useState<SourceRoot[] | null>(null);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -25,16 +30,35 @@ export default function FileBrowser({ onSelect, selected }: Props) {
     (async () => {
       setLoading(true);
       try {
-        const res = await fetch("/api/tree?dir=");
+        const res = await fetch("/api/meta?sources=1");
         const data = await res.json();
         if (cancelled) return;
-        const dirs: TreeNode[] = ROOT_DIRS.filter((d) =>
-          data.dirs.includes(d)
-        ).map((d) => ({ name: d, path: d, isDir: true }));
-        const files: TreeNode[] = (data.files ?? [])
-          .filter((f: string) => FILE_RE.test(f))
-          .map((f: string) => ({ name: f, path: f, isDir: false }));
-        setRoots([...dirs, ...files]);
+        const includeRes = await Promise.all(
+          (data.sources ?? ["cursor"]).map(async (name: string) => {
+            const tr = await fetch(`/api/tree?source=${encodeURIComponent(name)}&dir=`);
+            const td = await tr.json();
+            const dirs: TreeNode[] = (td.dirs ?? [])
+              .filter((d: string) => !d.startsWith("."))
+              .map((d: string) => ({
+                name: d,
+                path: `${name}:${d}`,
+                isDir: true,
+              }));
+            const files: TreeNode[] = (td.files ?? [])
+              .filter((f: string) => FILE_RE.test(f))
+              .map((f: string) => ({
+                name: f,
+                path: `${name}:${f}`,
+                isDir: false,
+              }));
+            return {
+              source: name,
+              include: dirs.map((d) => d.name),
+              children: [...dirs, ...files],
+            };
+          })
+        );
+        setRoots(includeRes);
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -52,14 +76,22 @@ export default function FileBrowser({ onSelect, selected }: Props) {
 
   return (
     <div className="text-[12.5px] font-mono">
-      {roots.map((node) => (
-        <DirNode
-          key={node.path}
-          node={node}
-          depth={0}
-          onSelect={onSelect}
-          selected={selected}
-        />
+      {roots.map((root) => (
+        <div key={root.source}>
+          <div className="px-1.5 py-[3px] text-[11px] font-bold text-gray-500 uppercase tracking-wide">
+            {root.source}
+          </div>
+          {root.children?.map((node) => (
+            <DirNode
+              key={node.path}
+              node={node}
+              source={root.source}
+              depth={0}
+              onSelect={onSelect}
+              selected={selected}
+            />
+          ))}
+        </div>
       ))}
     </div>
   );
@@ -67,11 +99,13 @@ export default function FileBrowser({ onSelect, selected }: Props) {
 
 function DirNode({
   node,
+  source,
   depth,
   onSelect,
   selected,
 }: {
   node: TreeNode;
+  source: string;
   depth: number;
   onSelect: (path: string) => void;
   selected: string | null;
@@ -80,23 +114,28 @@ function DirNode({
   const [children, setChildren] = useState<TreeNode[] | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const relOf = (p: string) => (p.startsWith(`${source}:`) ? p.slice(source.length + 1) : p);
+
   const toggle = async () => {
     if (node.isDir && !children && !busy) {
       setBusy(true);
       try {
-        const res = await fetch(`/api/tree?dir=${encodeURIComponent(node.path)}`);
+        const relDir = relOf(node.path);
+        const res = await fetch(
+          `/api/tree?source=${encodeURIComponent(source)}&dir=${encodeURIComponent(relDir)}`
+        );
         const data = await res.json();
         const list: TreeNode[] = [
           ...(data.dirs ?? []).map((d: string) => ({
             name: d,
-            path: `${node.path}/${d}`,
+            path: `${source}:${relDir ? `${relDir}/${d}` : d}`,
             isDir: true,
           })),
           ...(data.files ?? [])
             .filter((f: string) => FILE_RE.test(f))
             .map((f: string) => ({
               name: f,
-              path: `${node.path}/${f}`,
+              path: `${source}:${relDir ? `${relDir}/${f}` : f}`,
               isDir: false,
             })),
         ];
@@ -140,7 +179,7 @@ function DirNode({
           <span className="inline-block w-3 text-[9px] text-gray-400">·</span>
         )}
         <span className="truncate" title={node.path}>
-          {node.isDir ? node.name : node.name}
+          {node.name}
         </span>
         {busy && <span className="text-[9px] text-gray-400">…</span>}
       </div>
@@ -150,13 +189,17 @@ function DirNode({
             <DirNode
               key={child.path}
               node={child}
+              source={source}
               depth={depth + 1}
               onSelect={onSelect}
               selected={selected}
             />
           ))}
           {children && children.length === 0 && (
-            <div className="px-3 py-0.5 text-[11px] text-gray-400" style={{ paddingLeft: `${(depth + 1) * 14 + 14}px` }}>
+            <div
+              className="px-3 py-0.5 text-[11px] text-gray-400"
+              style={{ paddingLeft: `${(depth + 1) * 14 + 14}px` }}
+            >
               （空）
             </div>
           )}

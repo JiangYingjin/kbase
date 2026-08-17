@@ -1,17 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
 import fsp from "node:fs/promises";
 import path from "node:path";
-import { CURSOR_ROOT, INCLUDE_DIRS } from "@/lib/paths";
-
-const ALLOWED_TOP = new Set([...INCLUDE_DIRS, ""]);
+import { loadSources } from "@/lib/sources";
 
 export async function GET(req: NextRequest) {
-  const dir = req.nextUrl.searchParams.get("dir") ?? "";
-  const top = dir.split("/")[0];
-  if (!ALLOWED_TOP.has(top)) {
-    return NextResponse.json({ error: "invalid dir" }, { status: 400 });
+  const sp = req.nextUrl.searchParams;
+  const source = sp.get("source") ?? "cursor";
+  const dir = sp.get("dir") ?? "";
+  const src = loadSources().find((s) => s.name === source);
+  if (!src) {
+    return NextResponse.json({ error: "unknown source" }, { status: 400 });
   }
-  const abs = path.join(CURSOR_ROOT, dir);
+  if (dir) {
+    const top = dir.split("/")[0];
+    if (!src.include.includes(top)) {
+      return NextResponse.json({ error: "invalid dir" }, { status: 400 });
+    }
+  }
+  const abs = path.join(src.root, dir);
   const entries = await fsp.readdir(abs, { withFileTypes: true }).catch(() => []);
   const dirs: string[] = [];
   const files: string[] = [];
@@ -22,5 +28,5 @@ export async function GET(req: NextRequest) {
   }
   dirs.sort((a, b) => a.localeCompare(b, "zh"));
   files.sort((a, b) => a.localeCompare(b, "zh"));
-  return NextResponse.json({ dir: dir, dirs, files });
+  return NextResponse.json({ source, dir, dirs, files });
 }

@@ -3,17 +3,30 @@ import Link from "next/link";
 import path from "node:path";
 import { notFound } from "next/navigation";
 import { getDocContent, safeRelPath, stripFirstH1 } from "@/lib/doc";
-import { isIncluded } from "@/lib/paths";
+import { parseDocPath, isIncluded, loadSources } from "@/lib/sources";
 
 interface Props {
   params: Promise<{ path: string[] }>;
 }
 
+function resolveDocPath(parts: string[], knownSources: string[]): string | null {
+  const raw = safeRelPath(parts);
+  if (!raw) return null;
+  const first = parts[0] ?? "";
+  if (knownSources.includes(first)) {
+    return `${first}:${parts.slice(1).join("/")}`;
+  }
+  return `cursor:${raw}`;
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { path: parts } = await params;
-  const relPath = safeRelPath(parts);
-  if (!relPath || !isIncluded(relPath)) return { title: "Cursor Search" };
-  const doc = await getDocContent(relPath);
+  const docPath = resolveDocPath(parts, loadSources().map((s) => s.name));
+  if (!docPath) return { title: "Cursor Search" };
+  const { source, relPath } = parseDocPath(docPath);
+  const src = loadSources().find((s) => s.name === source);
+  if (!src || !isIncluded(relPath, src)) return { title: "Cursor Search" };
+  const doc = await getDocContent(docPath);
   return {
     title: doc ? `${doc.parsed.title} · Cursor Search` : "Cursor Search",
   };
@@ -21,10 +34,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function DocPage({ params }: Props) {
   const { path: parts } = await params;
-  const relPath = safeRelPath(parts);
-  if (!relPath || !isIncluded(relPath)) notFound();
+  const docPath = resolveDocPath(parts, loadSources().map((s) => s.name));
+  if (!docPath) notFound();
+  const { source, relPath } = parseDocPath(docPath);
+  const src = loadSources().find((s) => s.name === source);
+  if (!src || !isIncluded(relPath, src)) notFound();
 
-  const doc = await getDocContent(relPath);
+  const doc = await getDocContent(docPath);
   if (!doc) notFound();
 
   const { parsed } = doc;
@@ -36,7 +52,7 @@ export default async function DocPage({ params }: Props) {
       <div className="max-w-5xl mx-auto">
         <div className="flex items-center gap-1.5 text-xs text-gray-700 font-mono mb-4 flex-wrap">
           {breadcrumbs.map((seg, i) => {
-            const href = `/doc/${breadcrumbs.slice(0, i + 1).join("/")}`;
+            const href = `/doc/${source}/${breadcrumbs.slice(0, i + 1).join("/")}`;
             const isLast = i === breadcrumbs.length - 1;
             return (
               <span key={i} className="flex items-center gap-1.5">
