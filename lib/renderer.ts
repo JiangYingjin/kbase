@@ -103,6 +103,8 @@ export async function renderMarkdown(
     linkify: true,
     breaks: false,
   });
+  // 关闭 fuzzyLink：纯文本 xxx.md 不被误判为 URL（显式协议 URL 仍自动链接）
+  md.linkify.set({ fuzzyLink: false, fuzzyEmail: false });
   md.use(anchor, {
     slugify: (anchor as unknown as { slugify?: (s: string) => string }).slugify ??
       ((s: string) => s.trim().toLowerCase().replace(/\s+/g, "-")),
@@ -190,7 +192,9 @@ export async function renderMarkdown(
         for (const child of t.children) {
           if (child.type === "link_open") {
             const href = child.attrGet("href");
-            if (href && /\.md(#|$)/i.test(href)) links.push(href);
+            if (href && href.startsWith("/doc/") && /\.md(#|$)/i.test(href)) {
+              links.push(href);
+            }
           }
         }
       }
