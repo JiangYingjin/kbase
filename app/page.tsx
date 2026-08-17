@@ -5,7 +5,7 @@ export default function HomePage() {
     <main className="min-h-screen px-4 py-10">
       <div className="max-w-3xl mx-auto">
         <div className="text-center mb-8">
-          <h1 className="text-2xl font-bold text-gray-100 tracking-wide">
+          <h1 className="text-2xl font-bold text-gray-900 tracking-wide">
             Cursor Search
           </h1>
           <p className="mt-1.5 text-sm text-gray-500">

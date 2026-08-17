@@ -5,10 +5,10 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        base: "rgb(22, 24, 28)",
-        panel: "rgb(30, 33, 38)",
-        edge: "rgb(48, 52, 60)",
-        accent: "rgb(94, 156, 255)",
+        base: "rgb(250, 251, 252)",
+        panel: "rgb(255, 255, 255)",
+        edge: "rgb(220, 224, 230)",
+        accent: "rgb(37, 99, 235)",
       },
     },
   },

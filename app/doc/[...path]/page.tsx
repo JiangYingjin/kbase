@@ -55,7 +55,7 @@ export default async function DocPage({ params }: Props) {
 
         <div className="flex gap-8">
           <article className="flex-1 min-w-0">
-            <h1 className="text-2xl font-bold text-gray-100 mb-1">
+            <h1 className="text-2xl font-bold text-gray-900 mb-1">
               {parsed.title}
             </h1>
             {parsed.description && (

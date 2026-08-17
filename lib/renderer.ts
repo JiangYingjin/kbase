@@ -5,7 +5,7 @@ import path from "node:path";
 import matter from "gray-matter";
 import type { ParsedDoc, TocItem } from "./types";
 
-const SHIKI_THEME = "github-dark";
+const SHIKI_THEME = "github-light";
 const SHIKI_LANGS = [
   "bash", "shellscript", "zsh", "python", "javascript", "typescript",
   "json", "yaml", "toml", "sql", "docker", "nginx", "go", "rust",

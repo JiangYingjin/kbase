@@ -30,11 +30,11 @@ const TYPE_LABEL: Record<string, string> = {
 };
 
 const TYPE_COLOR: Record<string, string> = {
-  doc: "bg-blue-500/15 text-blue-300 border-blue-500/30",
-  rule: "bg-amber-500/15 text-amber-300 border-amber-500/30",
-  skill: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
-  script: "bg-purple-500/15 text-purple-300 border-purple-500/30",
-  root: "bg-gray-500/15 text-gray-300 border-gray-500/30",
+  doc: "bg-blue-100 text-blue-700 border-blue-200",
+  rule: "bg-amber-100 text-amber-700 border-amber-200",
+  skill: "bg-emerald-100 text-emerald-700 border-emerald-200",
+  script: "bg-purple-100 text-purple-700 border-purple-200",
+  root: "bg-gray-100 text-gray-600 border-gray-200",
 };
 
 function cleanFrag(s: string | undefined): string {
@@ -119,10 +119,10 @@ export default function SearchBox() {
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={onKeyDown}
           placeholder="搜索 docs / rules / skills / scripts…"
-          className="w-full rounded-xl bg-panel border border-edge px-4 py-3.5 text-base outline-none placeholder:text-gray-500 focus:border-accent transition-colors"
+          className="w-full rounded-xl bg-panel border border-edge px-4 py-3.5 text-base outline-none placeholder:text-gray-400 focus:border-accent transition-colors"
           autoFocus
         />
-        <div className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-500">
+        <div className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400">
           {loading ? "…" : q ? `${total} 条 · ${timeMs}ms` : ""}
         </div>
       </div>

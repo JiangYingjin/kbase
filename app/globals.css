@@ -3,12 +3,12 @@
 @tailwind utilities;
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 body {
-  background: rgb(22, 24, 28);
-  color: rgb(220, 222, 228);
+  background: rgb(250, 251, 252);
+  color: rgb(35, 38, 45);
 }
 
 .md-body {
@@ -21,8 +21,8 @@ body {
   font-size: 1.75em;
   font-weight: 700;
   margin: 1.2em 0 0.6em;
-  color: rgb(240, 242, 246);
-  border-bottom: 1px solid rgb(48, 52, 60);
+  color: rgb(25, 28, 34);
+  border-bottom: 1px solid rgb(220, 224, 230);
   padding-bottom: 0.3em;
 }
 
@@ -30,8 +30,8 @@ body {
   font-size: 1.4em;
   font-weight: 650;
   margin: 1.4em 0 0.5em;
-  color: rgb(240, 242, 246);
-  border-bottom: 1px solid rgb(48, 52, 60);
+  color: rgb(25, 28, 34);
+  border-bottom: 1px solid rgb(220, 224, 230);
   padding-bottom: 0.25em;
 }
 
@@ -39,14 +39,14 @@ body {
   font-size: 1.15em;
   font-weight: 600;
   margin: 1.2em 0 0.4em;
-  color: rgb(230, 233, 238);
+  color: rgb(40, 44, 52);
 }
 
 .md-body h4 {
   font-size: 1em;
   font-weight: 600;
   margin: 1em 0 0.3em;
-  color: rgb(230, 233, 238);
+  color: rgb(40, 44, 52);
 }
 
 .md-body p {
@@ -54,26 +54,27 @@ body {
 }
 
 .md-body a {
-  color: rgb(94, 156, 255);
+  color: rgb(37, 99, 235);
   text-decoration: none;
   border-bottom: 1px solid transparent;
 }
 
 .md-body a:hover {
-  border-bottom-color: rgb(94, 156, 255);
+  border-bottom-color: rgb(37, 99, 235);
 }
 
 .md-body code {
-  background: rgb(38, 42, 48);
+  background: rgb(240, 242, 245);
   padding: 0.15em 0.4em;
   border-radius: 4px;
   font-size: 0.9em;
   font-family: "JetBrains Mono", "Fira Code", ui-monospace, monospace;
+  color: rgb(200, 40, 90);
 }
 
 .md-body pre {
-  background: rgb(36, 41, 46);
-  border: 1px solid rgb(48, 52, 60);
+  background: rgb(246, 248, 250);
+  border: 1px solid rgb(220, 224, 230);
   border-radius: 8px;
   padding: 0.9em 1em;
   overflow-x: auto;
@@ -85,14 +86,15 @@ body {
   background: transparent;
   padding: 0;
   font-size: 13.5px;
+  color: inherit;
 }
 
 .md-body blockquote {
-  border-left: 3px solid rgb(94, 156, 255);
-  background: rgb(28, 32, 38);
+  border-left: 3px solid rgb(37, 99, 235);
+  background: rgb(244, 247, 252);
   margin: 0.8em 0;
   padding: 0.4em 1em;
-  color: rgb(170, 175, 185);
+  color: rgb(80, 86, 98);
 }
 
 .md-body ul,
@@ -129,24 +131,24 @@ body {
 
 .md-body th,
 .md-body td {
-  border: 1px solid rgb(48, 52, 60);
+  border: 1px solid rgb(215, 220, 228);
   padding: 0.4em 0.7em;
   text-align: left;
 }
 
 .md-body th {
-  background: rgb(36, 40, 46);
+  background: rgb(242, 244, 247);
   font-weight: 600;
-  color: rgb(230, 233, 238);
+  color: rgb(40, 44, 52);
 }
 
 .md-body tr:nth-child(2n) td {
-  background: rgb(26, 29, 34);
+  background: rgb(248, 249, 251);
 }
 
 .md-body hr {
   border: none;
-  border-top: 1px solid rgb(48, 52, 60);
+  border-top: 1px solid rgb(220, 224, 230);
   margin: 1.4em 0;
 }
 
@@ -163,8 +165,8 @@ body {
 }
 
 mark {
-  background: rgb(120, 100, 30);
-  color: rgb(255, 235, 160);
+  background: rgb(255, 236, 130);
+  color: rgb(80, 60, 0);
   border-radius: 2px;
   padding: 0 0.1em;
 }
