@@ -22,13 +22,13 @@ function resolveDocPath(parts: string[], knownSources: string[]): string | null 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { path: parts } = await params;
   const docPath = resolveDocPath(parts, loadSources().map((s) => s.name));
-  if (!docPath) return { title: "Cursor Search" };
+  if (!docPath) return { title: "文档不存在" };
   const { source, relPath } = parseDocPath(docPath);
   const src = loadSources().find((s) => s.name === source);
-  if (!src || !isIncluded(relPath, src)) return { title: "Cursor Search" };
+  if (!src || !isIncluded(relPath, src)) return { title: "文档不存在" };
   const doc = await getDocContent(docPath);
   return {
-    title: doc ? `${doc.parsed.title} · Cursor Search` : "Cursor Search",
+    title: doc ? doc.parsed.title : "文档不存在",
   };
 }
 

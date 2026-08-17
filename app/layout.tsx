@@ -2,8 +2,17 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Cursor Search",
-  description: "高性能 .cursor 知识库搜索引擎",
+  title: {
+    default: "KBase",
+    template: "%s · KBase",
+  },
+  description:
+    "KBase — 统一知识库索引与全文检索引擎（docs / rules / skills / scripts）",
+  applicationName: "KBase",
+  icons: {
+    icon: "/icon.svg",
+    apple: "/apple-icon.svg",
+  },
 };
 
 export default function RootLayout({
