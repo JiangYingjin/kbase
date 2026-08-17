@@ -1,0 +1,98 @@
+import "dotenv/config";
+import http from "node:http";
+import path from "node:path";
+import chokidar from "chokidar";
+import { CURSOR_ROOT, INCLUDE_DIRS } from "../lib/paths";
+import { diffAndIndex } from "../lib/index";
+import { ensureCacheDir } from "../lib/cache";
+
+const MANAGE_PORT = Number(process.env.INDEXER_PORT ?? 8042);
+const SCAN_INTERVAL_MS = Number(process.env.SCAN_INTERVAL_MS ?? 15 * 60 * 1000);
+const DEBOUNCE_MS = 300;
+
+let running = false;
+let pendingRescan = false;
+
+async function runDiff(reason: string): Promise<void> {
+  if (running) {
+    pendingRescan = true;
+    console.log(`[indexer] skip (busy): ${reason}`);
+    return;
+  }
+  running = true;
+  const start = Date.now();
+  try {
+    const r = await diffAndIndex();
+    console.log(
+      `[indexer] ${reason}: upserted=${r.upserted} removed=${r.removed} freshRender=${r.freshRendered} in ${Date.now() - start}ms`
+    );
+  } catch (e) {
+    console.error(`[indexer] ${reason} failed:`, e);
+  } finally {
+    running = false;
+    if (pendingRescan) {
+      pendingRescan = false;
+      setTimeout(() => void runDiff("rescan"), 100);
+    }
+  }
+}
+
+function startWatcher(): void {
+  const watchPaths = [
+    ...INCLUDE_DIRS.map((d) => path.join(CURSOR_ROOT, d)),
+    path.join(CURSOR_ROOT, "*.md"),
+  ];
+  let timer: NodeJS.Timeout | null = null;
+  const schedule = () => {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(() => {
+      timer = null;
+      void runDiff("watch");
+    }, DEBOUNCE_MS);
+  };
+
+  const watcher = chokidar.watch(watchPaths, {
+    ignoreInitial: true,
+    awaitWriteFinish: { stabilityThreshold: 200, pollInterval: 50 },
+  });
+  watcher.on("add", schedule);
+  watcher.on("change", schedule);
+  watcher.on("unlink", schedule);
+  watcher.on("addDir", schedule);
+  watcher.on("unlinkDir", schedule);
+  watcher.on("error", (e) => console.error("[indexer] watcher error:", e));
+  console.log(`[indexer] watching ${CURSOR_ROOT} (debounce ${DEBOUNCE_MS}ms)`);
+}
+
+function startManageServer(): void {
+  const server = http.createServer((req, res) => {
+    if (req.method === "POST" && req.url === "/sync") {
+      void runDiff("manual").then(() => {
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end('{"ok":true}');
+      });
+      return;
+    }
+    if (req.method === "GET" && req.url === "/health") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ ok: true, busy: running }));
+      return;
+    }
+    res.writeHead(404);
+    res.end();
+  });
+  server.listen(MANAGE_PORT, "127.0.0.1", () => {
+    console.log(`[indexer] manage server on 127.0.0.1:${MANAGE_PORT}`);
+  });
+}
+
+async function main(): Promise<void> {
+  await ensureCacheDir();
+  await runDiff("initial");
+  startWatcher();
+  startManageServer();
+  setInterval(() => void runDiff("scheduled"), SCAN_INTERVAL_MS);
+  console.log(`[indexer] scheduled scan every ${SCAN_INTERVAL_MS / 60000}min`);
+}
+
+void main();

@@ -1,0 +1,170 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  background: rgb(22, 24, 28);
+  color: rgb(220, 222, 228);
+}
+
+.md-body {
+  line-height: 1.75;
+  font-size: 15px;
+  word-break: break-word;
+}
+
+.md-body h1 {
+  font-size: 1.75em;
+  font-weight: 700;
+  margin: 1.2em 0 0.6em;
+  color: rgb(240, 242, 246);
+  border-bottom: 1px solid rgb(48, 52, 60);
+  padding-bottom: 0.3em;
+}
+
+.md-body h2 {
+  font-size: 1.4em;
+  font-weight: 650;
+  margin: 1.4em 0 0.5em;
+  color: rgb(240, 242, 246);
+  border-bottom: 1px solid rgb(48, 52, 60);
+  padding-bottom: 0.25em;
+}
+
+.md-body h3 {
+  font-size: 1.15em;
+  font-weight: 600;
+  margin: 1.2em 0 0.4em;
+  color: rgb(230, 233, 238);
+}
+
+.md-body h4 {
+  font-size: 1em;
+  font-weight: 600;
+  margin: 1em 0 0.3em;
+  color: rgb(230, 233, 238);
+}
+
+.md-body p {
+  margin: 0.6em 0;
+}
+
+.md-body a {
+  color: rgb(94, 156, 255);
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+}
+
+.md-body a:hover {
+  border-bottom-color: rgb(94, 156, 255);
+}
+
+.md-body code {
+  background: rgb(38, 42, 48);
+  padding: 0.15em 0.4em;
+  border-radius: 4px;
+  font-size: 0.9em;
+  font-family: "JetBrains Mono", "Fira Code", ui-monospace, monospace;
+}
+
+.md-body pre {
+  background: rgb(36, 41, 46);
+  border: 1px solid rgb(48, 52, 60);
+  border-radius: 8px;
+  padding: 0.9em 1em;
+  overflow-x: auto;
+  margin: 0.8em 0;
+  line-height: 1.55;
+}
+
+.md-body pre code {
+  background: transparent;
+  padding: 0;
+  font-size: 13.5px;
+}
+
+.md-body blockquote {
+  border-left: 3px solid rgb(94, 156, 255);
+  background: rgb(28, 32, 38);
+  margin: 0.8em 0;
+  padding: 0.4em 1em;
+  color: rgb(170, 175, 185);
+}
+
+.md-body ul,
+.md-body ol {
+  margin: 0.5em 0;
+  padding-left: 1.6em;
+}
+
+.md-body ul {
+  list-style: disc;
+}
+
+.md-body ol {
+  list-style: decimal;
+}
+
+.md-body li {
+  margin: 0.25em 0;
+}
+
+.md-body li > ul,
+.md-body li > ol {
+  margin: 0.1em 0;
+}
+
+.md-body table {
+  border-collapse: collapse;
+  margin: 0.8em 0;
+  width: 100%;
+  font-size: 0.92em;
+  display: block;
+  overflow-x: auto;
+}
+
+.md-body th,
+.md-body td {
+  border: 1px solid rgb(48, 52, 60);
+  padding: 0.4em 0.7em;
+  text-align: left;
+}
+
+.md-body th {
+  background: rgb(36, 40, 46);
+  font-weight: 600;
+  color: rgb(230, 233, 238);
+}
+
+.md-body tr:nth-child(2n) td {
+  background: rgb(26, 29, 34);
+}
+
+.md-body hr {
+  border: none;
+  border-top: 1px solid rgb(48, 52, 60);
+  margin: 1.4em 0;
+}
+
+.md-body img {
+  max-width: 100%;
+}
+
+.md-body .task-list-item {
+  list-style: none;
+}
+
+.md-body input[type="checkbox"] {
+  margin-right: 0.4em;
+}
+
+mark {
+  background: rgb(120, 100, 30);
+  color: rgb(255, 235, 160);
+  border-radius: 2px;
+  padding: 0 0.1em;
+}
