@@ -189,7 +189,7 @@ export default function SearchBox({
   return (
     <div className="h-full flex flex-col">
       <div className="shrink-0 px-3.5 pt-3 pb-2 border-b border-edge bg-base">
-        <div className="flex gap-1 mb-2">
+        <div className="hidden lg:flex gap-1 mb-2">
           <TabButton active={tab === "search"} onClick={() => setTab("search")}>
             搜索
           </TabButton>
@@ -205,7 +205,7 @@ export default function SearchBox({
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={onKeyDown}
             placeholder="搜索 docs / rules / skills / notes…"
-            className="w-full rounded-lg bg-panel border border-edge px-3 py-2 text-sm outline-none placeholder:text-gray-500 focus:border-accent transition-colors pr-16"
+            className="w-full rounded-lg bg-panel border border-edge px-3 py-2 text-base lg:text-sm outline-none placeholder:text-gray-400 focus:border-accent transition-colors pr-16"
           />
           <div className="absolute right-8 top-1/2 -translate-y-1/2 text-[11px] text-gray-600 pointer-events-none">
             {loading ? "…" : q ? `${total} 条 · ${timeMs}ms` : ""}
@@ -223,12 +223,12 @@ export default function SearchBox({
           )}
         </div>
 
-        <div className="flex gap-1.5 mt-2 flex-wrap">
+        <div className="flex gap-1.5 mt-2 overflow-x-auto whitespace-nowrap pb-0.5 lg:flex-wrap lg:overflow-visible">
           {["", "doc", "rule", "skill", "script"].map((t) => (
             <button
               key={t}
               onClick={() => setFilter(t)}
-              className={`px-2.5 py-0.5 rounded-full text-[11px] border transition-colors ${
+              className={`px-3 py-1.5 lg:px-2.5 lg:py-0.5 rounded-full text-[12px] lg:text-[11px] border transition-colors ${
                 filter === t
                   ? "bg-accent/20 text-accent border-accent/50"
                   : "bg-panel text-gray-600 border-edge hover:border-accent/40"
@@ -240,12 +240,12 @@ export default function SearchBox({
         </div>
 
         {sources.length > 1 && (
-          <div className="flex gap-1.5 mt-1.5 flex-wrap">
+          <div className="flex gap-1.5 mt-1.5 overflow-x-auto whitespace-nowrap pb-0.5 lg:flex-wrap lg:overflow-visible">
             {["", ...sources].map((src) => (
               <button
                 key={src}
                 onClick={() => setSourceFilter(src)}
-                className={`px-2.5 py-0.5 rounded-full text-[11px] border transition-colors ${
+                className={`px-3 py-1.5 lg:px-2.5 lg:py-0.5 rounded-full text-[12px] lg:text-[11px] border transition-colors ${
                   sourceFilter === src
                     ? "bg-teal-100 text-teal-700 border-teal-200"
                     : "bg-panel text-gray-600 border-edge hover:border-teal-300"
@@ -258,6 +258,10 @@ export default function SearchBox({
         )}
       </div>
 
+      <div className="lg:hidden shrink-0 border-t border-edge flex bg-base">
+        <BottomTab active={tab === "search"} onClick={() => setTab("search")} label="搜索" />
+        <BottomTab active={tab === "files"} onClick={() => setTab("files")} label="文件" />
+      </div>
       <div className="flex-1 overflow-y-auto min-h-0 px-1.5 py-1.5">
         <div className={tab === "files" ? "" : "hidden"}>
           <FileBrowser
@@ -279,7 +283,7 @@ export default function SearchBox({
                     onSelect(hit.path);
                   }}
                   onMouseEnter={() => setActive(i)}
-                  className={`block rounded-md border px-3 py-1.5 transition-colors ${
+                  className={`block rounded-md border px-3 py-2.5 lg:py-1.5 transition-colors ${
                     i === active
                       ? "bg-accent/10 border-accent/40"
                       : "bg-panel border-edge hover:border-accent/30 hover:bg-gray-50"
@@ -359,6 +363,29 @@ function TabButton({
       }`}
     >
       {children}
+    </button>
+  );
+}
+
+function BottomTab({
+  active,
+  onClick,
+  label,
+}: {
+  active: boolean;
+  onClick: () => void;
+  label: string;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      className={`flex-1 py-2.5 text-[13px] transition-colors ${
+        active
+          ? "text-accent font-medium border-t-2 border-accent"
+          : "text-gray-500 border-t-2 border-transparent"
+      }`}
+    >
+      {label}
     </button>
   );
 }

@@ -15,9 +15,10 @@ interface Props {
   path: string | null;
   onNavigate: (path: string) => void;
   onReveal?: (path: string) => void;
+  onBack?: () => void;
 }
 
-export default function DocViewer({ path, onNavigate, onReveal }: Props) {
+export default function DocViewer({ path, onNavigate, onReveal, onBack }: Props) {
   const [doc, setDoc] = useState<DocData | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
@@ -115,8 +116,26 @@ export default function DocViewer({ path, onNavigate, onReveal }: Props) {
   const showToc = doc.toc.length > 1;
 
   return (
-    <div ref={rootRef} className="h-full overflow-y-auto px-5 py-4">
+    <div ref={rootRef} className="h-full overflow-y-auto px-4 lg:px-6 py-3 lg:py-5">
       <div className="max-w-3xl mx-auto">
+        {onBack && (
+          <div className="lg:hidden flex items-center gap-2 mb-3 -mx-1">
+            <button
+              onClick={onBack}
+              className="flex items-center gap-1 px-2 py-1.5 rounded-md text-accent text-sm hover:bg-blue-50 active:bg-blue-100 transition-colors"
+            >
+              <svg className="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
+                <path
+                  fillRule="evenodd"
+                  d="M17 10a.75.75 0 01-.75.75H5.612l4.158 3.96a.75.75 0 11-1.04 1.08l-5.5-5.25a.75.75 0 010-1.08l5.5-5.25a.75.75 0 111.04 1.08L5.612 9.25H16.25A.75.75 0 0117 10z"
+                  clipRule="evenodd"
+                />
+              </svg>
+              返回
+            </button>
+            <span className="text-[13px] text-gray-600 truncate">{doc.title}</span>
+          </div>
+        )}
         <div
           onClick={() => onReveal?.(doc.path)}
           title="在文件树中定位"

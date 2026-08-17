@@ -9,6 +9,11 @@
 body {
   background: rgb(250, 251, 252);
   color: rgb(35, 38, 45);
+  /* iOS 刘海/底部安全区 */
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
 }
 
 /* 细滚动条 */
