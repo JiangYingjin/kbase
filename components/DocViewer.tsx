@@ -41,10 +41,14 @@ export default function DocViewer({ path, onNavigate, onReveal }: Props) {
         const data = (await res.json()) as DocData;
         if (!controller.signal.aborted) {
           setDoc(data);
+          document.title = `${data.title} · KBase`;
           rootRef.current?.scrollTo({ top: 0 });
         }
       } catch (e) {
-        if ((e as Error).name !== "AbortError") setError(true);
+        if ((e as Error).name !== "AbortError") {
+          setError(true);
+          document.title = "文档不存在 · KBase";
+        }
       } finally {
         if (!controller.signal.aborted) setLoading(false);
       }
