@@ -8,7 +8,7 @@ export default function HomePage() {
           <h1 className="text-2xl font-bold text-gray-900 tracking-wide">
             Cursor Search
           </h1>
-          <p className="mt-1.5 text-sm text-gray-500">
+          <p className="mt-1.5 text-sm text-gray-600">
             .cursor 知识库搜索引擎 · docs / rules / skills / scripts
           </p>
         </div>

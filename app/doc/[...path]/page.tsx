@@ -34,7 +34,7 @@ export default async function DocPage({ params }: Props) {
   return (
     <main className="min-h-screen px-4 py-6">
       <div className="max-w-5xl mx-auto">
-        <div className="flex items-center gap-1.5 text-xs text-gray-500 font-mono mb-4 flex-wrap">
+        <div className="flex items-center gap-1.5 text-xs text-gray-700 font-mono mb-4 flex-wrap">
           {breadcrumbs.map((seg, i) => {
             const href = `/doc/${breadcrumbs.slice(0, i + 1).join("/")}`;
             const isLast = i === breadcrumbs.length - 1;
@@ -42,7 +42,7 @@ export default async function DocPage({ params }: Props) {
               <span key={i} className="flex items-center gap-1.5">
                 {i > 0 && <span className="text-gray-700">/</span>}
                 {isLast ? (
-                  <span className="text-gray-400">{seg}</span>
+                  <span className="text-gray-700">{seg}</span>
                 ) : (
                   <Link href={href} className="hover:text-accent">
                     {seg}
@@ -59,7 +59,7 @@ export default async function DocPage({ params }: Props) {
               {parsed.title}
             </h1>
             {parsed.description && (
-              <div className="text-[13px] text-gray-500 mb-4 leading-relaxed">
+              <div className="text-[13px] text-gray-600 mb-4 leading-relaxed">
                 {parsed.description}
               </div>
             )}
@@ -79,7 +79,7 @@ export default async function DocPage({ params }: Props) {
                   <a
                     key={i}
                     href={`#${t.id}`}
-                    className={`block py-1 text-[12px] text-gray-500 hover:text-accent truncate ${
+                    className={`block py-1 text-[12px] text-gray-700 hover:text-accent truncate ${
                       t.level > 2 ? "pl-3" : ""
                     } ${t.level > 3 ? "pl-6" : ""}`}
                   >
@@ -101,7 +101,7 @@ export default async function DocPage({ params }: Props) {
                 <Link
                   key={i}
                   href={href}
-                  className="text-[12px] px-2.5 py-1 rounded-md bg-panel border border-edge text-gray-400 hover:text-accent hover:border-accent/40 transition-colors"
+                  className="text-[12px] px-2.5 py-1 rounded-md bg-panel border border-edge text-gray-600 hover:text-accent hover:border-accent/40 transition-colors"
                 >
                   {path.basename(href.split("#")[0] ?? href)}
                 </Link>

@@ -119,10 +119,10 @@ export default function SearchBox() {
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={onKeyDown}
           placeholder="搜索 docs / rules / skills / scripts…"
-          className="w-full rounded-xl bg-panel border border-edge px-4 py-3.5 text-base outline-none placeholder:text-gray-400 focus:border-accent transition-colors"
+          className="w-full rounded-xl bg-panel border border-edge px-4 py-3.5 text-base outline-none placeholder:text-gray-500 focus:border-accent transition-colors"
           autoFocus
         />
-        <div className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400">
+        <div className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-600">
           {loading ? "…" : q ? `${total} 条 · ${timeMs}ms` : ""}
         </div>
       </div>
@@ -135,7 +135,7 @@ export default function SearchBox() {
             className={`px-3 py-1 rounded-full text-xs border transition-colors ${
               filter === t
                 ? "bg-accent/20 text-accent border-accent/50"
-                : "bg-panel text-gray-400 border-edge hover:border-accent/40"
+                : "bg-panel text-gray-600 border-edge hover:border-accent/40"
             }`}
           >
             {t === "" ? "全部" : TYPE_LABEL[t]}
@@ -171,13 +171,13 @@ export default function SearchBox() {
                 </div>
                 {cleanFrag(hit._formatted?.description) && (
                   <div
-                    className="mt-1 text-[13px] text-gray-400 line-clamp-2"
+                    className="mt-1 text-[13px] text-gray-600 line-clamp-2"
                     dangerouslySetInnerHTML={{
                       __html: cleanFrag(hit._formatted?.description),
                     }}
                   />
                 )}
-                <div className="mt-1.5 text-[11px] text-gray-600 font-mono">
+                <div className="mt-1.5 text-[11px] text-gray-700 font-mono">
                   {hit.path}
                 </div>
               </Link>
@@ -188,7 +188,7 @@ export default function SearchBox() {
 
       {!q && !filter && (
         <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <div className="col-span-full text-xs text-gray-500 mb-1">
+          <div className="col-span-full text-xs font-medium text-gray-600 mb-1">
             域索引节点（docs/index/）
           </div>
           <PortalGrid />
@@ -213,9 +213,9 @@ function PortalGrid() {
       href={`/doc/${it.path}`}
       className="block rounded-lg border border-edge bg-panel px-3.5 py-2.5 hover:border-accent/40 transition-colors"
     >
-      <div className="text-[13px] font-medium text-gray-200">{it.title}</div>
+      <div className="text-[13px] font-medium text-gray-800">{it.title}</div>
       {it.description && (
-        <div className="mt-0.5 text-[11px] text-gray-500 line-clamp-1">
+        <div className="mt-0.5 text-[11px] text-gray-600 line-clamp-1">
           {it.description}
         </div>
       )}
