@@ -1,5 +1,7 @@
 import fsp from "node:fs/promises";
 import path from "node:path";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { sha1 } from "./hash";
 import { readCache, writeCache } from "./cache";
 import { renderMarkdown } from "./renderer";
@@ -20,6 +22,34 @@ import {
   removeDocs,
   getIndexedDocs,
 } from "./meili";
+
+const execFileAsync = promisify(execFile);
+
+/** 一次 git log 解析出每个文件的最后提交时间（ms）；未跟踪文件不在 map 中 */
+async function gitMtimes(
+  root: string,
+  paths: string[]
+): Promise<Map<string, number>> {
+  const out = new Map<string, number>();
+  try {
+    const { stdout } = await execFileAsync(
+      "git",
+      ["-C", root, "log", "--pretty=format:%ct", "--name-only", ...paths],
+      { maxBuffer: 16 * 1024 * 1024 }
+    );
+    let cur = 0;
+    for (const line of stdout.split("\n")) {
+      if (/^\d+$/.test(line)) {
+        cur = Number(line) * 1000;
+      } else if (line.trim() && !out.has(line)) {
+        out.set(line, cur);
+      }
+    }
+  } catch {
+    /* 非 git 目录：回退 stat.mtime */
+  }
+  return out;
+}
 
 export interface FileEntry {
   source: string;
@@ -69,7 +99,8 @@ export interface BuildResult {
 
 export async function buildRecord(
   source: string,
-  relPath: string
+  relPath: string,
+  gitTime?: Map<string, number>
 ): Promise<BuildResult> {
   const src = loadSources().find((s) => s.name === source);
   if (!src) throw new Error(`unknown source: ${source}`);
@@ -105,7 +136,7 @@ export async function buildRecord(
     type: inferType(relPath, src),
     domain: inferDomain(relPath, src),
     isIndex: isIndexDoc(relPath, src),
-    mtime: stat.mtimeMs,
+    mtime: gitTime?.get(relPath) ?? stat.mtimeMs,
     size: stat.size,
     contentHash,
     links: parsed.links,
@@ -122,6 +153,13 @@ export interface DiffResult {
 export async function diffAndIndex(): Promise<DiffResult> {
   await ensureIndexSettings();
   const files = await listFiles();
+  const gitTimeMaps = new Map<string, Map<string, number>>();
+  for (const src of loadSources()) {
+    gitTimeMaps.set(
+      src.name,
+      await gitMtimes(src.root, src.include.includes("*") ? ["."] : src.include)
+    );
+  }
   const fileMap = new Map(files.map((f) => [formatDocPath(f.source, f.relPath), f]));
   const indexed = await getIndexedDocs();
 
@@ -129,7 +167,7 @@ export async function diffAndIndex(): Promise<DiffResult> {
   let freshRendered = 0;
   for (const f of files) {
     try {
-      const { record, fresh } = await buildRecord(f.source, f.relPath);
+      const { record, fresh } = await buildRecord(f.source, f.relPath, gitTimeMaps.get(f.source));
       if (fresh) freshRendered += 1;
       if (fresh || indexed.get(record.path) !== record.contentHash) {
         toUpsert.push(record);

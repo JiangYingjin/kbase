@@ -7,6 +7,8 @@ export async function GET(req: NextRequest) {
   const type = sp.get("type") ?? "";
   const domain = sp.get("domain") ?? "";
   const source = sp.get("source") ?? "";
+  const sort = sp.get("sort") ?? "";
+  const limit = Math.min(50, Math.max(1, Number(sp.get("limit") ?? "30")));
   const page = Math.max(1, Number(sp.get("page") ?? "1"));
 
   const filters: string[] = [];
@@ -15,8 +17,9 @@ export async function GET(req: NextRequest) {
   if (source) filters.push(`source = "${source}"`);
 
   const r = await getMeili().index(MEILI_INDEX).search(q, {
-    limit: 30,
-    offset: (page - 1) * 20,
+    limit,
+    offset: (page - 1) * limit,
+    sort: sort ? [sort] : undefined,
     filter: filters.length > 0 ? filters.join(" AND ") : undefined,
     attributesToHighlight: ["title", "description"],
     highlightPreTag: "<mark>",
