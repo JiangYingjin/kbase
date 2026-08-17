@@ -7,7 +7,7 @@ import { diffAndIndex } from "../lib/index";
 import { ensureCacheDir } from "../lib/cache";
 
 const MANAGE_PORT = Number(process.env.INDEXER_PORT ?? 8042);
-const SCAN_INTERVAL_MS = Number(process.env.SCAN_INTERVAL_MS ?? 15 * 60 * 1000);
+const SCAN_INTERVAL_MS = Number(process.env.SCAN_INTERVAL_MS ?? 30 * 60 * 1000);
 const DEBOUNCE_MS = 300;
 
 let running = false;
