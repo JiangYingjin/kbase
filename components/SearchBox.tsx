@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import FileBrowser from "./FileBrowser";
+import { loadUiState, updateUiState } from "@/lib/ui-state";
 
 interface Hit {
   path: string;
@@ -133,6 +134,24 @@ export default function SearchBox({
       .then((d) => setSources(d.sources ?? []))
       .catch(() => {});
   }, []);
+
+  // 恢复持久化的界面状态（刷新后保持浏览上下文）
+  useEffect(() => {
+    const s = loadUiState();
+    if (s.tab === "search" || s.tab === "files") setTab(s.tab);
+    if (typeof s.q === "string") setQ(s.q);
+    if (typeof s.filter === "string") setFilter(s.filter);
+    if (typeof s.sourceFilter === "string") setSourceFilter(s.sourceFilter);
+  }, []);
+
+  // 防抖保存界面状态
+  useEffect(() => {
+    const t = setTimeout(
+      () => updateUiState({ tab, q, filter, sourceFilter }),
+      300
+    );
+    return () => clearTimeout(t);
+  }, [tab, q, filter, sourceFilter]);
 
   useEffect(() => {
     if (revealTarget) {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { loadUiState, updateUiState } from "@/lib/ui-state";
 
 interface TreeNode {
   name: string;
@@ -32,6 +33,22 @@ export default function FileBrowser({
   const [roots, setRoots] = useState<SourceRoot[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [openPaths, setOpenPaths] = useState<Set<string>>(new Set());
+
+  // 恢复持久化的展开状态
+  useEffect(() => {
+    const s = loadUiState();
+    if (Array.isArray(s.openPaths)) setOpenPaths(new Set(s.openPaths));
+  }, []);
+
+  // 防抖保存展开状态（上限 100 条防膨胀）
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const arr = [...openPaths];
+      const trimmed = arr.length > 100 ? arr.slice(0, 100) : arr;
+      updateUiState({ openPaths: trimmed });
+    }, 300);
+    return () => clearTimeout(t);
+  }, [openPaths]);
 
   useEffect(() => {
     let cancelled = false;
@@ -188,6 +205,10 @@ function DirNode({
           })),
       ];
       setChildren(list);
+      if (list.length === 0) {
+        // 空目录：自动收起并从持久化清理（惰性自愈，目录被删/移动后无幽灵展开）
+        onToggle(node.path);
+      }
     } finally {
       setBusy(false);
     }
