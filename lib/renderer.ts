@@ -2,7 +2,9 @@ import MarkdownIt from "markdown-it";
 import anchor from "markdown-it-anchor";
 import { createHighlighter, type Highlighter } from "shiki";
 import path from "node:path";
+import fs from "node:fs";
 import matter from "gray-matter";
+import { loadSources, isIncluded } from "./sources";
 import type { ParsedDoc, TocItem } from "./types";
 
 const SHIKI_THEME = "github-light";
@@ -47,6 +49,7 @@ interface TokenLike {
 
 export function rewriteHref(href: string, relPath: string, source: string = "cursor"): string {
   if (/^(https?:|mailto:|tel:|#)/i.test(href)) return href;
+  if (href.startsWith("/doc/")) return href;
   const hashIdx = href.indexOf("#");
   const hashPart = hashIdx >= 0 ? href.slice(hashIdx) : "";
   const rawPath = hashIdx >= 0 ? href.slice(0, hashIdx) : href;
@@ -57,6 +60,26 @@ export function rewriteHref(href: string, relPath: string, source: string = "cur
     ? rawPath.replace(/^\/+/, "")
     : path.posix.join(dir, rawPath);
   return `/doc/${source}/${joined}${hashPart}`;
+}
+
+const TILDE_RE =
+  /(~\/[\w\u4e00-\u9fa5.\-/]+\.md(?:#[\w\u4e00-\u9fa5\-]+)?)/g;
+
+/** 将 ~/.cursor/xxx.md 或 ~/notes/xxx.md 形式的纯文本路径转为 KBase 链接（存在性校验） */
+function buildTildeLink(pathStr: string): { href: string; display: string } | null {
+  const hashIdx = pathStr.indexOf("#");
+  const file = hashIdx >= 0 ? pathStr.slice(0, hashIdx) : pathStr;
+  const hash = hashIdx >= 0 ? pathStr.slice(hashIdx) : "";
+  for (const src of loadSources()) {
+    const prefix = `~/${path.basename(src.root)}/`;
+    if (file.startsWith(prefix)) {
+      const rel = file.slice(prefix.length);
+      if (isIncluded(rel, src) && fs.existsSync(path.join(src.root, rel))) {
+        return { href: `/doc/${src.name}/${rel}${hash}`, display: pathStr };
+      }
+    }
+  }
+  return null;
 }
 
 export async function renderMarkdown(
@@ -85,6 +108,44 @@ export async function renderMarkdown(
       ((s: string) => s.trim().toLowerCase().replace(/\s+/g, "-")),
     tabIndex: false,
     permalink: false,
+  });
+  md.core.ruler.after("inline", "tilde_path_links", (state) => {
+    for (const token of state.tokens) {
+      if (token.type !== "inline" || !token.children) continue;
+      const children = token.children;
+      const newChildren: unknown[] = [];
+      for (const child of children) {
+        if (child.type !== "text") {
+          newChildren.push(child);
+          continue;
+        }
+        const parts = child.content.split(TILDE_RE);
+        if (parts.length === 1) {
+          newChildren.push(child);
+          continue;
+        }
+        for (let i = 0; i < parts.length; i++) {
+          const part = parts[i];
+          if (i % 2 === 1) {
+            const link = buildTildeLink(part);
+            if (link) {
+              const open = new state.Token("link_open", "a", 1);
+              open.attrSet("href", link.href);
+              newChildren.push(open);
+              const text = new state.Token("text", "", 0);
+              text.content = link.display;
+              newChildren.push(text);
+              newChildren.push(new state.Token("link_close", "a", -1));
+              continue;
+            }
+          }
+          const t = new state.Token("text", "", 0);
+          t.content = part;
+          newChildren.push(t);
+        }
+      }
+      token.children = newChildren as typeof token.children;
+    }
   });
 
   const fenceHtml = new Map<number, string>();
