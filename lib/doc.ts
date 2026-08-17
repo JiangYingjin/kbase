@@ -48,3 +48,7 @@ export function safeRelPath(parts: string[]): string | null {
   }
   return rel;
 }
+
+export function stripFirstH1(html: string): string {
+  return html.replace(/<h1[^>]*>[\s\S]*?<\/h1>/, "");
+}

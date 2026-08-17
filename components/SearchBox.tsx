@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
 
 interface Hit {
   path: string;
@@ -42,7 +41,11 @@ function cleanFrag(s: string | undefined): string {
   return s.replace(/<\/?em>/g, "").replace(/\*\*/g, "").replace(/`/g, "");
 }
 
-export default function SearchBox() {
+interface Props {
+  onSelect: (path: string) => void;
+}
+
+export default function SearchBox({ onSelect }: Props) {
   const [q, setQ] = useState("");
   const [results, setResults] = useState<Hit[]>([]);
   const [total, setTotal] = useState(0);
@@ -103,7 +106,7 @@ export default function SearchBox() {
       setActive((a) => Math.max(a - 1, 0));
     } else if (e.key === "Enter") {
       if (active >= 0 && results[active]) {
-        window.location.href = `/doc/${results[active].path}`;
+        onSelect(results[active].path);
       }
     } else if (e.key === "Escape") {
       setQ("");
@@ -111,7 +114,7 @@ export default function SearchBox() {
   };
 
   return (
-    <div className="w-full max-w-3xl mx-auto">
+    <div className="w-full">
       <div className="relative">
         <input
           ref={inputRef}
@@ -147,8 +150,12 @@ export default function SearchBox() {
         <ul className="mt-4 space-y-1.5">
           {results.map((hit, i) => (
             <li key={hit.path}>
-              <Link
+              <a
                 href={`/doc/${hit.path}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  onSelect(hit.path);
+                }}
                 onMouseEnter={() => setActive(i)}
                 className={`block rounded-lg border px-4 py-3 transition-colors ${
                   i === active
@@ -180,25 +187,25 @@ export default function SearchBox() {
                 <div className="mt-1.5 text-[11px] text-gray-700 font-mono">
                   {hit.path}
                 </div>
-              </Link>
+              </a>
             </li>
           ))}
         </ul>
       )}
 
       {!q && !filter && (
-        <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div className="mt-6 grid grid-cols-1 gap-2">
           <div className="col-span-full text-xs font-medium text-gray-600 mb-1">
             域索引节点（docs/index/）
           </div>
-          <PortalGrid />
+          <PortalGrid onSelect={onSelect} />
         </div>
       )}
     </div>
   );
 }
 
-function PortalGrid() {
+function PortalGrid({ onSelect }: { onSelect: (path: string) => void }) {
   const [items, setItems] = useState<Array<{ path: string; title: string; description: string }>>([]);
   useEffect(() => {
     fetch("/api/meta?portal=1")
@@ -208,10 +215,14 @@ function PortalGrid() {
   }, []);
   if (items.length === 0) return null;
   return items.map((it) => (
-    <Link
+    <a
       key={it.path}
       href={`/doc/${it.path}`}
-      className="block rounded-lg border border-edge bg-panel px-3.5 py-2.5 hover:border-accent/40 transition-colors"
+      onClick={(e) => {
+        e.preventDefault();
+        onSelect(it.path);
+      }}
+      className="block rounded-lg border border-edge bg-panel px-3.5 py-2.5 hover:border-accent/40 transition-colors cursor-pointer"
     >
       <div className="text-[13px] font-medium text-gray-800">{it.title}</div>
       {it.description && (
@@ -219,6 +230,6 @@ function PortalGrid() {
           {it.description}
         </div>
       )}
-    </Link>
+    </a>
   ));
 }

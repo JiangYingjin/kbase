@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import path from "node:path";
 import { notFound } from "next/navigation";
-import { getDocContent, safeRelPath } from "@/lib/doc";
+import { getDocContent, safeRelPath, stripFirstH1 } from "@/lib/doc";
 import { isIncluded } from "@/lib/paths";
 
 interface Props {
@@ -65,7 +65,7 @@ export default async function DocPage({ params }: Props) {
             )}
             <div
               className="md-body mt-4"
-              dangerouslySetInnerHTML={{ __html: parsed.html }}
+              dangerouslySetInnerHTML={{ __html: stripFirstH1(parsed.html) }}
             />
           </article>
 

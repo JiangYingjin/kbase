@@ -1,0 +1,174 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+
+interface DocData {
+  path: string;
+  title: string;
+  description: string;
+  html: string;
+  toc: { level: number; text: string; id: string }[];
+  links: string[];
+}
+
+interface Props {
+  path: string | null;
+  onNavigate: (path: string) => void;
+}
+
+export default function DocViewer({ path, onNavigate }: Props) {
+  const [doc, setDoc] = useState<DocData | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(false);
+  const abortRef = useRef<AbortController | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  const load = useCallback(
+    async (p: string) => {
+      if (abortRef.current) abortRef.current.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
+      setLoading(true);
+      setError(false);
+      setDoc(null);
+      try {
+        const res = await fetch(`/api/doc?path=${encodeURIComponent(p)}`, {
+          signal: controller.signal,
+        });
+        if (!res.ok) throw new Error("not found");
+        const data = (await res.json()) as DocData;
+        if (!controller.signal.aborted) {
+          setDoc(data);
+          rootRef.current?.scrollTo({ top: 0 });
+        }
+      } catch (e) {
+        if ((e as Error).name !== "AbortError") setError(true);
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    },
+    []
+  );
+
+  useEffect(() => {
+    if (path) void load(path);
+  }, [path, load]);
+
+  const handleRelated = (e: React.MouseEvent, href: string) => {
+    e.preventDefault();
+    const target = href.replace(/^\/doc\//, "");
+    if (target) onNavigate(target);
+  };
+
+  const scrollToAnchor = (e: React.MouseEvent, id: string) => {
+    e.preventDefault();
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  if (loading) {
+    return (
+      <div className="h-full flex items-center justify-center text-sm text-gray-500">
+        加载中…
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="h-full flex items-center justify-center text-sm text-gray-500">
+        文档不存在或无法读取
+      </div>
+    );
+  }
+
+  if (!doc) {
+    return (
+      <div className="h-full flex flex-col items-center justify-center gap-2 text-gray-500">
+        <div className="text-lg font-medium text-gray-700">Cursor Search</div>
+        <div className="text-sm">在左侧搜索并选择文档，内容将显示在此处</div>
+      </div>
+    );
+  }
+
+  const breadcrumbs = doc.path.split("/");
+  const showToc = doc.toc.length > 1;
+
+  return (
+    <div ref={rootRef} className="h-full overflow-y-auto px-6 py-5">
+      <div className="max-w-4xl mx-auto">
+        <div className="flex items-center gap-1.5 text-xs text-gray-700 font-mono mb-4 flex-wrap">
+          {breadcrumbs.map((seg, i) => {
+            const isLast = i === breadcrumbs.length - 1;
+            return (
+              <span key={i} className="flex items-center gap-1.5">
+                {i > 0 && <span className="text-gray-700">/</span>}
+                {isLast ? (
+                  <span className="text-gray-700">{seg}</span>
+                ) : (
+                  <span className="text-gray-600">{seg}</span>
+                )}
+              </span>
+            );
+          })}
+        </div>
+
+        <div className="flex gap-8">
+          <article className="flex-1 min-w-0">
+            <h1 className="text-2xl font-bold text-gray-900 mb-1">{doc.title}</h1>
+            {doc.description && (
+              <div className="text-[13px] text-gray-600 mb-4 leading-relaxed">
+                {doc.description}
+              </div>
+            )}
+            <div
+              className="md-body mt-4"
+              dangerouslySetInnerHTML={{ __html: doc.html }}
+            />
+          </article>
+
+          {showToc && (
+            <aside className="hidden xl:block w-56 shrink-0">
+              <div className="sticky top-0 border-l border-edge pl-4 max-h-[calc(100vh-3rem)] overflow-y-auto">
+                <div className="text-[11px] text-gray-600 mb-2 uppercase tracking-wider">
+                  目录
+                </div>
+                {doc.toc.map((t, i) => (
+                  <a
+                    key={i}
+                    href={`#${t.id}`}
+                    onClick={(e) => scrollToAnchor(e, t.id)}
+                    className={`block py-1 text-[12px] text-gray-700 hover:text-accent truncate ${
+                      t.level > 2 ? "pl-3" : ""
+                    } ${t.level > 3 ? "pl-6" : ""}`}
+                  >
+                    {t.text}
+                  </a>
+                ))}
+              </div>
+            </aside>
+          )}
+        </div>
+
+        {doc.links.length > 0 && (
+          <div className="mt-10 pt-4 border-t border-edge">
+            <div className="text-[11px] text-gray-600 mb-2 uppercase tracking-wider">
+              相关文档
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {doc.links.map((href, i) => (
+                <a
+                  key={i}
+                  href={href}
+                  onClick={(e) => handleRelated(e, href)}
+                  className="text-[12px] px-2.5 py-1 rounded-md bg-panel border border-edge text-gray-600 hover:text-accent hover:border-accent/40 transition-colors cursor-pointer"
+                >
+                  {decodeURIComponent(href.split("/").pop()?.split("#")[0] ?? href)}
+                </a>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
