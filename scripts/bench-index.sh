@@ -2,7 +2,7 @@
 # 增量索引性能基准：端到端延迟（保存→可搜索）+ indexer CPU 消耗
 # 用法: bash scripts/bench-index.sh
 set -u
-BASE="${BASE:-http://127.0.0.1:8016}"
+BASE="${BASE:-http://127.0.0.1:8041}"
 CURSOR_ROOT="${CURSOR_ROOT:-./content}"
 TEST_DIR="docs"
 INDEXER_PID=$(pgrep -f 'indexer/index.ts' | tail -1)

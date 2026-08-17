@@ -1,7 +1,7 @@
 import { MeiliSearch } from "meilisearch";
 import type { DocRecord } from "./types";
 
-export const MEILI_HOST = process.env.MEILI_HOST ?? "http://127.0.0.1:8019";
+export const MEILI_HOST = process.env.MEILI_HOST ?? "http://127.0.0.1:8040";
 export const MEILI_INDEX = "cursor-docs";
 
 let client: MeiliSearch | null = null;

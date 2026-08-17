@@ -4,9 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next dev --port 8016",
+    "dev": "next dev --port 8041",
     "build": "next build",
-    "serve": "next start --port 8016",
+    "serve": "next start --port 8041",
     "indexer": "tsx indexer/index.ts",
     "render-cli": "tsx indexer/render-cli.ts"
   },
