@@ -30,7 +30,11 @@ export interface FileEntry {
 export async function listFiles(): Promise<FileEntry[]> {
   const out: FileEntry[] = [];
   for (const src of loadSources()) {
-    for (const dir of src.include) {
+    const targets = src.include.includes("*")
+      ? (await fsp.readdir(src.root, { withFileTypes: true }).catch(() => [])
+          .then((es) => es.filter((e) => e.isDirectory() && !e.name.startsWith(".")).map((e) => e.name)))
+      : src.include;
+    for (const dir of targets) {
       const abs = path.join(src.root, dir);
       try {
         const entries = await fsp.readdir(abs, { recursive: true, withFileTypes: true });

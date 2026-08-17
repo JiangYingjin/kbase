@@ -81,6 +81,7 @@ export function isIncluded(relPath: string, src: SourceConfig): boolean {
   if (SKIP_EXT.has(ext)) return false;
   const top = relPath.split("/")[0];
   if (src.include.includes(top)) return true;
+  if (src.include.includes("*") && !top.startsWith(".")) return true;
   if (src.includeRootMd && path.extname(relPath).toLowerCase() === ".md" && !relPath.includes("/")) {
     return true;
   }
@@ -101,7 +102,8 @@ export function inferDomain(relPath: string, src: SourceConfig): string {
     if (parts[0] === patternDir && parts[1] === "index") return "index";
   }
   if (parts.length >= 2) {
-    return parts[0] === src.include[0] ? parts[1] : parts[0];
+    const firstInclude = src.include[0];
+    return firstInclude === "*" ? parts[0] : (parts[0] === firstInclude ? parts[1] : parts[0]);
   }
   return "root";
 }

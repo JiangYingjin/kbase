@@ -13,7 +13,7 @@ export async function GET(req: NextRequest) {
   }
   if (dir) {
     const top = dir.split("/")[0];
-    if (!src.include.includes(top)) {
+    if (!src.include.includes(top) && !src.include.includes("*")) {
       return NextResponse.json({ error: "invalid dir" }, { status: 400 });
     }
   }

@@ -98,7 +98,7 @@ export default function DocViewer({ path, onNavigate }: Props) {
   if (!doc) {
     return (
       <div className="h-full flex flex-col items-center justify-center gap-2 text-gray-500">
-        <div className="text-lg font-medium text-gray-700">Cursor Search</div>
+        <div className="text-lg font-medium text-gray-700">KBase</div>
         <div className="text-sm">在左侧搜索并选择文档，内容将显示在此处</div>
       </div>
     );

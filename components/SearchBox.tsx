@@ -8,6 +8,7 @@ interface Hit {
   type: string;
   domain: string;
   isIndex: boolean;
+  source: string;
   _formatted?: {
     title?: string;
     description?: string;
@@ -191,7 +192,12 @@ export default function SearchBox({ onSelect }: Props) {
                     : "bg-panel border-edge hover:border-accent/30 hover:bg-gray-50"
                 }`}
               >
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5">
+                  {hit.source && hit.source !== "cursor" && (
+                    <span className="text-[9px] px-1 py-px rounded border bg-teal-50 text-teal-600 border-teal-200">
+                      {hit.source}
+                    </span>
+                  )}
                   <span
                     className={`text-[10px] px-1.5 py-0.5 rounded border ${TYPE_COLOR[hit.type] ?? TYPE_COLOR.doc}`}
                   >

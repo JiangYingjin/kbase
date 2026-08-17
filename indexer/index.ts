@@ -40,7 +40,11 @@ async function runDiff(reason: string): Promise<void> {
 function startWatcher(): void {
   const watchPaths: string[] = [];
   for (const src of loadSources()) {
-    watchPaths.push(...src.include.map((d) => path.join(src.root, d)));
+    if (src.include.includes("*")) {
+      watchPaths.push(src.root);
+    } else {
+      watchPaths.push(...src.include.map((d) => path.join(src.root, d)));
+    }
     if (src.includeRootMd) watchPaths.push(path.join(src.root, "*.md"));
   }
   let timer: NodeJS.Timeout | null = null;

@@ -12,6 +12,13 @@
       },
       "indexPattern": "docs/index/*-index.md",
       "defaultType": "doc"
+    },
+    {
+      "name": "notes",
+      "root": "./content/notes",
+      "include": ["*"],
+      "includeRootMd": true,
+      "defaultType": "doc"
     }
   ]
 }
