@@ -122,7 +122,7 @@ export default function DocViewer({ path, onNavigate, onReveal, onBack }: Props)
           <div className="lg:hidden flex items-center gap-2 mb-3 -mx-1">
             <button
               onClick={onBack}
-              className="flex items-center gap-1 px-2 py-1.5 rounded-md text-accent text-sm hover:bg-blue-50 active:bg-blue-100 transition-colors"
+              className="flex items-center gap-1 shrink-0 whitespace-nowrap px-2 py-1.5 rounded-md text-accent text-sm hover:bg-blue-50 active:bg-blue-100 transition-colors"
             >
               <svg className="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
                 <path
@@ -133,7 +133,7 @@ export default function DocViewer({ path, onNavigate, onReveal, onBack }: Props)
               </svg>
               返回
             </button>
-            <span className="text-[13px] text-gray-600 truncate">{doc.title}</span>
+            <span className="text-[13px] text-gray-600 truncate min-w-0 flex-1">{doc.title}</span>
           </div>
         )}
         <div
