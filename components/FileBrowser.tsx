@@ -11,6 +11,8 @@ interface TreeNode {
 interface Props {
   onSelect: (path: string) => void;
   selected: string | null;
+  revealPath?: string | null;
+  onRevealDone?: () => void;
 }
 
 const FILE_RE = /\.(md|mdc)$/i;
@@ -21,9 +23,15 @@ interface SourceRoot {
   children: TreeNode[] | null;
 }
 
-export default function FileBrowser({ onSelect, selected }: Props) {
+export default function FileBrowser({
+  onSelect,
+  selected,
+  revealPath,
+  onRevealDone,
+}: Props) {
   const [roots, setRoots] = useState<SourceRoot[] | null>(null);
   const [loading, setLoading] = useState(false);
+  const [openPaths, setOpenPaths] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     let cancelled = false;
@@ -68,6 +76,39 @@ export default function FileBrowser({ onSelect, selected }: Props) {
     };
   }, []);
 
+  useEffect(() => {
+    if (!revealPath) return;
+    const idx = revealPath.indexOf(":");
+    const source = idx > 0 ? revealPath.slice(0, idx) : "cursor";
+    const rel = idx > 0 ? revealPath.slice(idx + 1) : revealPath;
+    const parts = rel.split("/");
+    const chain: string[] = [];
+    for (let i = 0; i < parts.length - 1; i++) {
+      chain.push(`${source}:${parts.slice(0, i + 1).join("/")}`);
+    }
+    setOpenPaths((prev) => {
+      const next = new Set(prev);
+      chain.forEach((p) => next.add(p));
+      return next;
+    });
+    setTimeout(() => {
+      const el = document.querySelector(
+        `[title="${CSS.escape(revealPath)}"]`
+      ) as HTMLElement | null;
+      el?.scrollIntoView({ block: "center", behavior: "smooth" });
+    }, 150);
+    onRevealDone?.();
+  }, [revealPath, onRevealDone]);
+
+  const togglePath = (p: string) => {
+    setOpenPaths((prev) => {
+      const next = new Set(prev);
+      if (next.has(p)) next.delete(p);
+      else next.add(p);
+      return next;
+    });
+  };
+
   if (loading && !roots) {
     return <div className="px-3 py-4 text-xs text-gray-500">加载目录…</div>;
   }
@@ -87,6 +128,8 @@ export default function FileBrowser({ onSelect, selected }: Props) {
               node={node}
               source={root.source}
               depth={0}
+              isOpen={(p) => openPaths.has(p)}
+              onToggle={togglePath}
               onSelect={onSelect}
               selected={selected}
             />
@@ -101,58 +144,67 @@ function DirNode({
   node,
   source,
   depth,
+  isOpen,
+  onToggle,
   onSelect,
   selected,
 }: {
   node: TreeNode;
   source: string;
   depth: number;
+  isOpen: (path: string) => boolean;
+  onToggle: (path: string) => void;
   onSelect: (path: string) => void;
   selected: string | null;
 }) {
-  const [open, setOpen] = useState(false);
+  const open = isOpen(node.path);
   const [children, setChildren] = useState<TreeNode[] | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const relOf = (p: string) => (p.startsWith(`${source}:`) ? p.slice(source.length + 1) : p);
+  const relOf = (p: string) =>
+    p.startsWith(`${source}:`) ? p.slice(source.length + 1) : p;
 
-  const toggle = async () => {
-    if (node.isDir && !children && !busy) {
-      setBusy(true);
-      try {
-        const relDir = relOf(node.path);
-        const res = await fetch(
-          `/api/tree?source=${encodeURIComponent(source)}&dir=${encodeURIComponent(relDir)}`
-        );
-        const data = await res.json();
-        const list: TreeNode[] = [
-          ...(data.dirs ?? []).map((d: string) => ({
-            name: d,
-            path: `${source}:${relDir ? `${relDir}/${d}` : d}`,
-            isDir: true,
+  const loadChildren = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const relDir = relOf(node.path);
+      const res = await fetch(
+        `/api/tree?source=${encodeURIComponent(source)}&dir=${encodeURIComponent(relDir)}`
+      );
+      const data = await res.json();
+      const list: TreeNode[] = [
+        ...(data.dirs ?? []).map((d: string) => ({
+          name: d,
+          path: `${source}:${relDir ? `${relDir}/${d}` : d}`,
+          isDir: true,
+        })),
+        ...(data.files ?? [])
+          .filter((f: string) => FILE_RE.test(f))
+          .map((f: string) => ({
+            name: f,
+            path: `${source}:${relDir ? `${relDir}/${f}` : f}`,
+            isDir: false,
           })),
-          ...(data.files ?? [])
-            .filter((f: string) => FILE_RE.test(f))
-            .map((f: string) => ({
-              name: f,
-              path: `${source}:${relDir ? `${relDir}/${f}` : f}`,
-              isDir: false,
-            })),
-        ];
-        setChildren(list);
-      } finally {
-        setBusy(false);
-      }
+      ];
+      setChildren(list);
+    } finally {
+      setBusy(false);
     }
-    setOpen((o) => !o);
   };
+
+  useEffect(() => {
+    if (open && node.isDir && !children && !busy) void loadChildren();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   const isActive = !node.isDir && selected === node.path;
   const indent = { paddingLeft: `${depth * 14 + 6}px` };
 
   const handleClick = () => {
     if (node.isDir) {
-      void toggle();
+      if (!children && !busy) void loadChildren();
+      onToggle(node.path);
     } else {
       onSelect(node.path);
     }
@@ -191,6 +243,8 @@ function DirNode({
               node={child}
               source={source}
               depth={depth + 1}
+              isOpen={isOpen}
+              onToggle={onToggle}
               onSelect={onSelect}
               selected={selected}
             />

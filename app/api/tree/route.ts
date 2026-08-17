@@ -26,6 +26,15 @@ export async function GET(req: NextRequest) {
     if (e.isDirectory()) dirs.push(e.name);
     else if (e.isFile()) files.push(e.name);
   }
+  if (!dir && !src.include.includes("*")) {
+    const allowed = new Set(src.include);
+    for (let i = dirs.length - 1; i >= 0; i--) {
+      if (!allowed.has(dirs[i])) dirs.splice(i, 1);
+    }
+    for (let i = files.length - 1; i >= 0; i--) {
+      if (!allowed.has(files[i])) files.splice(i, 1);
+    }
+  }
   dirs.sort((a, b) => a.localeCompare(b, "zh"));
   files.sort((a, b) => a.localeCompare(b, "zh"));
   return NextResponse.json({ source, dir, dirs, files });

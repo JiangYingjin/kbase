@@ -26,6 +26,8 @@ interface SearchResponse {
 interface Props {
   onSelect: (path: string) => void;
   selected: string | null;
+  revealTarget?: string | null;
+  onRevealHandled?: () => void;
 }
 
 type Tab = "search" | "files";
@@ -63,7 +65,12 @@ function relTime(ms: number): string {
   return new Date(ms).toLocaleDateString("zh-CN");
 }
 
-export default function SearchBox({ onSelect, selected }: Props) {
+export default function SearchBox({
+  onSelect,
+  selected,
+  revealTarget,
+  onRevealHandled,
+}: Props) {
   const [tab, setTab] = useState<Tab>("search");
   const [q, setQ] = useState("");
   const [results, setResults] = useState<Hit[]>([]);
@@ -74,6 +81,7 @@ export default function SearchBox({ onSelect, selected }: Props) {
   const [filter, setFilter] = useState("");
   const [sources, setSources] = useState<string[]>([]);
   const [sourceFilter, setSourceFilter] = useState("");
+  const [pendingReveal, setPendingReveal] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -125,6 +133,14 @@ export default function SearchBox({ onSelect, selected }: Props) {
       .then((d) => setSources(d.sources ?? []))
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (revealTarget) {
+      setTab("files");
+      setPendingReveal(revealTarget);
+      onRevealHandled?.();
+    }
+  }, [revealTarget, onRevealHandled]);
 
   const clearQuery = () => {
     setQ("");
@@ -224,9 +240,16 @@ export default function SearchBox({ onSelect, selected }: Props) {
       </div>
 
       <div className="flex-1 overflow-y-auto min-h-0 px-1.5 py-1.5">
-        {tab === "files" ? (
-          <FileBrowser onSelect={onSelect} selected={selected} />
-        ) : results.length > 0 ? (
+        <div className={tab === "files" ? "" : "hidden"}>
+          <FileBrowser
+            onSelect={onSelect}
+            selected={selected}
+            revealPath={pendingReveal}
+            onRevealDone={() => setPendingReveal(null)}
+          />
+        </div>
+        <div className={tab === "search" ? "" : "hidden"}>
+        {results.length > 0 ? (
           <ul className="space-y-1">
             {results.map((hit, i) => (
               <li key={hit.path}>
@@ -292,6 +315,7 @@ export default function SearchBox({ onSelect, selected }: Props) {
             </div>
           </div>
         ) : null}
+        </div>
       </div>
     </div>
   );

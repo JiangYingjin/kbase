@@ -14,9 +14,10 @@ interface DocData {
 interface Props {
   path: string | null;
   onNavigate: (path: string) => void;
+  onReveal?: (path: string) => void;
 }
 
-export default function DocViewer({ path, onNavigate }: Props) {
+export default function DocViewer({ path, onNavigate, onReveal }: Props) {
   const [doc, setDoc] = useState<DocData | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
@@ -112,7 +113,11 @@ export default function DocViewer({ path, onNavigate }: Props) {
   return (
     <div ref={rootRef} className="h-full overflow-y-auto px-5 py-4">
       <div className="max-w-3xl mx-auto">
-        <div className="flex items-center gap-1.5 text-xs text-gray-700 font-mono mb-2.5 flex-wrap">
+        <div
+          onClick={() => onReveal?.(doc.path)}
+          title="在文件树中定位"
+          className="flex items-center gap-1.5 text-xs text-gray-700 font-mono mb-2.5 flex-wrap cursor-pointer hover:text-accent transition-colors w-fit"
+        >
           <span className="text-teal-700">{breadcrumbSource}</span>
           <span className="text-gray-400">/</span>
           {breadcrumbs.map((seg, i) => {
