@@ -27,7 +27,7 @@ export default function TwoPane({ initialDoc }: Props) {
 
   return (
     <div className="flex flex-col lg:flex-row h-screen">
-      <aside className="lg:w-[430px] lg:shrink-0 lg:h-full h-[42vh] border-b lg:border-b-0 lg:border-r border-edge overflow-y-auto px-4 py-4 bg-base">
+      <aside className="lg:w-[400px] lg:shrink-0 lg:h-full h-[42vh] border-b lg:border-b-0 lg:border-r border-edge overflow-y-auto px-3.5 py-3 bg-base">
         <div className="sticky top-0 bg-base pt-0.5 pb-2">
           <SearchBox onSelect={select} />
         </div>

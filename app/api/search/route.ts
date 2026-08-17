@@ -13,7 +13,7 @@ export async function GET(req: NextRequest) {
   if (domain) filters.push(`domain = "${domain}"`);
 
   const r = await getMeili().index(MEILI_INDEX).search(q, {
-    limit: 20,
+    limit: 30,
     offset: (page - 1) * 20,
     filter: filters.length > 0 ? filters.join(" AND ") : undefined,
     attributesToHighlight: ["title", "description"],

@@ -11,25 +11,48 @@ body {
   color: rgb(35, 38, 45);
 }
 
+/* 细滚动条 */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(203, 209, 217) transparent;
+}
+*::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background: rgb(203, 209, 217);
+  border-radius: 4px;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: rgb(163, 171, 182);
+}
+*::-webkit-scrollbar-thumb:active {
+  background: rgb(130, 140, 152);
+}
+
 .md-body {
-  line-height: 1.75;
-  font-size: 15px;
+  line-height: 1.65;
+  font-size: 14px;
   word-break: break-word;
 }
 
 .md-body h1 {
   font-size: 1.75em;
   font-weight: 700;
-  margin: 1.2em 0 0.6em;
+  margin: 0.9em 0 0.4em;
   color: rgb(25, 28, 34);
   border-bottom: 1px solid rgb(220, 224, 230);
-  padding-bottom: 0.3em;
+  padding-bottom: 0.25em;
 }
 
 .md-body h2 {
   font-size: 1.4em;
   font-weight: 650;
-  margin: 1.4em 0 0.5em;
+  margin: 1em 0 0.35em;
   color: rgb(25, 28, 34);
   border-bottom: 1px solid rgb(220, 224, 230);
   padding-bottom: 0.25em;
@@ -38,19 +61,19 @@ body {
 .md-body h3 {
   font-size: 1.15em;
   font-weight: 600;
-  margin: 1.2em 0 0.4em;
+  margin: 0.8em 0 0.3em;
   color: rgb(40, 44, 52);
 }
 
 .md-body h4 {
   font-size: 1em;
   font-weight: 600;
-  margin: 1em 0 0.3em;
+  margin: 0.7em 0 0.25em;
   color: rgb(40, 44, 52);
 }
 
 .md-body p {
-  margin: 0.6em 0;
+  margin: 0.4em 0;
 }
 
 .md-body a {
@@ -76,31 +99,31 @@ body {
   background: rgb(246, 248, 250);
   border: 1px solid rgb(220, 224, 230);
   border-radius: 8px;
-  padding: 0.9em 1em;
+  padding: 0.7em 0.9em;
   overflow-x: auto;
-  margin: 0.8em 0;
+  margin: 0.6em 0;
   line-height: 1.55;
 }
 
 .md-body pre code {
   background: transparent;
   padding: 0;
-  font-size: 13.5px;
+  font-size: 12.5px;
   color: inherit;
 }
 
 .md-body blockquote {
   border-left: 3px solid rgb(37, 99, 235);
   background: rgb(244, 247, 252);
-  margin: 0.8em 0;
-  padding: 0.4em 1em;
+  margin: 0.5em 0;
+  padding: 0.3em 0.8em;
   color: rgb(80, 86, 98);
 }
 
 .md-body ul,
 .md-body ol {
-  margin: 0.5em 0;
-  padding-left: 1.6em;
+  margin: 0.3em 0;
+  padding-left: 1.5em;
 }
 
 .md-body ul {
@@ -112,7 +135,7 @@ body {
 }
 
 .md-body li {
-  margin: 0.25em 0;
+  margin: 0.15em 0;
 }
 
 .md-body li > ul,
@@ -122,7 +145,7 @@ body {
 
 .md-body table {
   border-collapse: collapse;
-  margin: 0.8em 0;
+  margin: 0.5em 0;
   width: 100%;
   font-size: 0.92em;
   display: block;
@@ -132,7 +155,7 @@ body {
 .md-body th,
 .md-body td {
   border: 1px solid rgb(215, 220, 228);
-  padding: 0.4em 0.7em;
+  padding: 0.3em 0.55em;
   text-align: left;
 }
 
@@ -149,7 +172,7 @@ body {
 .md-body hr {
   border: none;
   border-top: 1px solid rgb(220, 224, 230);
-  margin: 1.4em 0;
+  margin: 0.9em 0;
 }
 
 .md-body img {

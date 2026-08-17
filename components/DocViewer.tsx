@@ -94,9 +94,9 @@ export default function DocViewer({ path, onNavigate }: Props) {
   const showToc = doc.toc.length > 1;
 
   return (
-    <div ref={rootRef} className="h-full overflow-y-auto px-6 py-5">
-      <div className="max-w-4xl mx-auto">
-        <div className="flex items-center gap-1.5 text-xs text-gray-700 font-mono mb-4 flex-wrap">
+    <div ref={rootRef} className="h-full overflow-y-auto px-5 py-4">
+      <div className="max-w-3xl mx-auto">
+        <div className="flex items-center gap-1.5 text-xs text-gray-700 font-mono mb-2.5 flex-wrap">
           {breadcrumbs.map((seg, i) => {
             const isLast = i === breadcrumbs.length - 1;
             return (
@@ -114,9 +114,9 @@ export default function DocViewer({ path, onNavigate }: Props) {
 
         <div className="flex gap-8">
           <article className="flex-1 min-w-0">
-            <h1 className="text-2xl font-bold text-gray-900 mb-1">{doc.title}</h1>
+            <h1 className="text-xl font-bold text-gray-900 mb-0.5">{doc.title}</h1>
             {doc.description && (
-              <div className="text-[13px] text-gray-600 mb-4 leading-relaxed">
+              <div className="text-[12px] text-gray-600 mb-3 leading-relaxed">
                 {doc.description}
               </div>
             )}
@@ -127,9 +127,9 @@ export default function DocViewer({ path, onNavigate }: Props) {
           </article>
 
           {showToc && (
-            <aside className="hidden xl:block w-56 shrink-0">
+            <aside className="hidden xl:block w-48 shrink-0">
               <div className="sticky top-0 border-l border-edge pl-4 max-h-[calc(100vh-3rem)] overflow-y-auto">
-                <div className="text-[11px] text-gray-600 mb-2 uppercase tracking-wider">
+                <div className="text-[11px] text-gray-600 mb-1 uppercase tracking-wider">
                   目录
                 </div>
                 {doc.toc.map((t, i) => (
@@ -137,7 +137,7 @@ export default function DocViewer({ path, onNavigate }: Props) {
                     key={i}
                     href={`#${t.id}`}
                     onClick={(e) => scrollToAnchor(e, t.id)}
-                    className={`block py-1 text-[12px] text-gray-700 hover:text-accent truncate ${
+                    className={`block py-0.5 text-[11px] text-gray-700 hover:text-accent truncate ${
                       t.level > 2 ? "pl-3" : ""
                     } ${t.level > 3 ? "pl-6" : ""}`}
                   >
@@ -150,8 +150,8 @@ export default function DocViewer({ path, onNavigate }: Props) {
         </div>
 
         {doc.links.length > 0 && (
-          <div className="mt-10 pt-4 border-t border-edge">
-            <div className="text-[11px] text-gray-600 mb-2 uppercase tracking-wider">
+          <div className="mt-6 pt-3 border-t border-edge">
+            <div className="text-[11px] text-gray-600 mb-1 uppercase tracking-wider">
               相关文档
             </div>
             <div className="flex flex-wrap gap-2">
@@ -160,7 +160,7 @@ export default function DocViewer({ path, onNavigate }: Props) {
                   key={i}
                   href={href}
                   onClick={(e) => handleRelated(e, href)}
-                  className="text-[12px] px-2.5 py-1 rounded-md bg-panel border border-edge text-gray-600 hover:text-accent hover:border-accent/40 transition-colors cursor-pointer"
+                  className="text-[11px] px-2 py-0.5 rounded-md bg-panel border border-edge text-gray-600 hover:text-accent hover:border-accent/40 transition-colors cursor-pointer"
                 >
                   {decodeURIComponent(href.split("/").pop()?.split("#")[0] ?? href)}
                 </a>

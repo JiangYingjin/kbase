@@ -122,7 +122,7 @@ export default function SearchBox({ onSelect }: Props) {
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={onKeyDown}
           placeholder="搜索 docs / rules / skills / scripts…"
-          className="w-full rounded-xl bg-panel border border-edge px-4 py-3.5 text-base outline-none placeholder:text-gray-500 focus:border-accent transition-colors"
+          className="w-full rounded-lg bg-panel border border-edge px-3 py-2 text-sm outline-none placeholder:text-gray-500 focus:border-accent transition-colors"
           autoFocus
         />
         <div className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-600">
@@ -130,12 +130,12 @@ export default function SearchBox({ onSelect }: Props) {
         </div>
       </div>
 
-      <div className="flex gap-2 mt-3 flex-wrap">
+      <div className="flex gap-1.5 mt-2 flex-wrap">
         {["", "doc", "rule", "skill", "script"].map((t) => (
           <button
             key={t}
             onClick={() => setFilter(t)}
-            className={`px-3 py-1 rounded-full text-xs border transition-colors ${
+            className={`px-2.5 py-0.5 rounded-full text-[11px] border transition-colors ${
               filter === t
                 ? "bg-accent/20 text-accent border-accent/50"
                 : "bg-panel text-gray-600 border-edge hover:border-accent/40"
@@ -147,7 +147,7 @@ export default function SearchBox({ onSelect }: Props) {
       </div>
 
       {results.length > 0 && (
-        <ul className="mt-4 space-y-1.5">
+        <ul className="mt-2.5 space-y-1">
           {results.map((hit, i) => (
             <li key={hit.path}>
               <a
@@ -157,10 +157,10 @@ export default function SearchBox({ onSelect }: Props) {
                   onSelect(hit.path);
                 }}
                 onMouseEnter={() => setActive(i)}
-                className={`block rounded-lg border px-4 py-3 transition-colors ${
+                className={`block rounded-md border px-3 py-1.5 transition-colors ${
                   i === active
                     ? "bg-accent/10 border-accent/40"
-                    : "bg-panel border-edge hover:border-accent/30"
+                    : "bg-panel border-edge hover:border-accent/30 hover:bg-gray-50"
                 }`}
               >
                 <div className="flex items-center gap-2">
@@ -170,7 +170,7 @@ export default function SearchBox({ onSelect }: Props) {
                     {TYPE_LABEL[hit.type] ?? hit.type}
                   </span>
                   <span
-                    className="font-medium text-[15px]"
+                    className="font-medium text-[13px]"
                     dangerouslySetInnerHTML={{
                       __html: hit._formatted?.title ?? hit.title,
                     }}
@@ -178,13 +178,13 @@ export default function SearchBox({ onSelect }: Props) {
                 </div>
                 {cleanFrag(hit._formatted?.description) && (
                   <div
-                    className="mt-1 text-[13px] text-gray-600 line-clamp-2"
+                    className="mt-0.5 text-[12px] text-gray-600 line-clamp-1"
                     dangerouslySetInnerHTML={{
                       __html: cleanFrag(hit._formatted?.description),
                     }}
                   />
                 )}
-                <div className="mt-1.5 text-[11px] text-gray-700 font-mono">
+                <div className="mt-0.5 text-[10px] text-gray-700 font-mono truncate">
                   {hit.path}
                 </div>
               </a>
@@ -194,7 +194,7 @@ export default function SearchBox({ onSelect }: Props) {
       )}
 
       {!q && !filter && (
-        <div className="mt-6 grid grid-cols-1 gap-2">
+        <div className="mt-4 grid grid-cols-1 gap-1.5">
           <div className="col-span-full text-xs font-medium text-gray-600 mb-1">
             域索引节点（docs/index/）
           </div>
@@ -222,11 +222,11 @@ function PortalGrid({ onSelect }: { onSelect: (path: string) => void }) {
         e.preventDefault();
         onSelect(it.path);
       }}
-      className="block rounded-lg border border-edge bg-panel px-3.5 py-2.5 hover:border-accent/40 transition-colors cursor-pointer"
+      className="block rounded-md border border-edge bg-panel px-3 py-1.5 hover:border-accent/40 transition-colors cursor-pointer"
     >
-      <div className="text-[13px] font-medium text-gray-800">{it.title}</div>
+      <div className="text-[12px] font-medium text-gray-800">{it.title}</div>
       {it.description && (
-        <div className="mt-0.5 text-[11px] text-gray-600 line-clamp-1">
+        <div className="mt-0.5 text-[10px] text-gray-600 line-clamp-1">
           {it.description}
         </div>
       )}
