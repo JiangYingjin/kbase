@@ -207,7 +207,14 @@ export async function renderMarkdown(
   md.renderer.rules.link_open = (tokens, idx, options, _env, self) => {
     const token = tokens[idx];
     const href = token.attrGet("href");
-    if (href) token.attrSet("href", rewriteHref(href, relPath, source));
+    if (href) {
+      const rewritten = rewriteHref(href, relPath, source);
+      token.attrSet("href", rewritten);
+      if (/^https?:\/\//i.test(rewritten)) {
+        token.attrSet("target", "_blank");
+        token.attrSet("rel", "noopener noreferrer");
+      }
+    }
     return self.renderToken(tokens, idx, options);
   };
 
