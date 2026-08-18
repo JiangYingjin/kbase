@@ -117,7 +117,7 @@ export default function DocViewer({ path, onNavigate, onReveal, onBack }: Props)
 
   return (
     <div ref={rootRef} className="h-full overflow-y-auto px-4 lg:px-6 py-3 lg:py-5">
-      <div className="max-w-3xl mx-auto">
+      <div className="max-w-5xl mx-auto">
         {onBack && (
           <div className="lg:hidden flex items-center gap-2 mb-3 -mx-1">
             <button
