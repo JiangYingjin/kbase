@@ -70,6 +70,11 @@ export const SKIP_EXT = new Set([
   ".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".ico",
   ".pdf", ".zip", ".gz", ".tar", ".woff", ".woff2", ".ttf",
   ".mp3", ".mp4", ".wav", ".db", ".sqlite", ".pyc", ".pyo", ".so",
+  ".py", ".pyw", ".sh", ".bash", ".zsh", ".ts", ".tsx", ".js", ".jsx",
+  ".mjs", ".cjs", ".json", ".yaml", ".yml", ".toml", ".css", ".scss",
+  ".less", ".lua", ".ahk", ".ps1", ".bat", ".cmd", ".go", ".rs", ".c",
+  ".cpp", ".h", ".hpp", ".java", ".kt", ".sql", ".ipynb", ".lock",
+  ".ini", ".cfg", ".conf", ".env.example",
 ]);
 
 export const MAX_FILE_SIZE = 5 * 1024 * 1024;
