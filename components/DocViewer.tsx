@@ -142,7 +142,7 @@ export default function DocViewer({ path, onNavigate, onReveal, onBack }: Props)
           className="flex items-center gap-1.5 text-xs text-gray-700 font-mono mb-2.5 flex-wrap cursor-pointer hover:text-accent transition-colors w-fit"
         >
           <span className="text-teal-700">{breadcrumbSource}</span>
-          <span className="text-gray-400">/</span>
+          <span className="text-gray-500">/</span>
           {breadcrumbs.map((seg, i) => {
             const isLast = i === breadcrumbs.length - 1;
             return (

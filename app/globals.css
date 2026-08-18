@@ -7,7 +7,7 @@
 }
 
 body {
-  background: rgb(250, 251, 252);
+  background: rgb(246, 248, 250);
   color: rgb(35, 38, 45);
   /* iOS 刘海/底部安全区 */
   padding-top: env(safe-area-inset-top);

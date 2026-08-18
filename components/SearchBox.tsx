@@ -205,7 +205,7 @@ export default function SearchBox({
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={onKeyDown}
             placeholder="搜索 docs / rules / skills / notes…"
-            className="w-full rounded-lg bg-panel border border-edge px-3 py-2 text-base lg:text-sm outline-none placeholder:text-gray-400 focus:border-accent transition-colors pr-16"
+            className="w-full rounded-lg bg-panel border border-edge px-3 py-2 text-base lg:text-sm outline-none placeholder:text-gray-500 focus:border-accent transition-colors pr-16"
           />
           <div className="absolute right-8 top-1/2 -translate-y-1/2 text-[11px] text-gray-600 pointer-events-none">
             {loading ? "…" : q ? `${total} 条 · ${timeMs}ms` : ""}
@@ -487,7 +487,7 @@ function RecentFiles({ onSelect }: { onSelect: (path: string) => void }) {
               <span className="text-[12px] text-gray-800 truncate flex-1">
                 {hit.title}
               </span>
-              <span className="text-[10px] text-gray-500 shrink-0">
+              <span className="text-[10px] text-gray-600 shrink-0">
                 {relTime(hit.mtime)}
               </span>
             </a>
@@ -495,7 +495,7 @@ function RecentFiles({ onSelect }: { onSelect: (path: string) => void }) {
         ))}
       </ul>
       {loading && (
-        <div className="px-2 py-2 text-[11px] text-gray-500 text-center">
+        <div className="px-2 py-2 text-[11px] text-gray-600 text-center">
           加载中…
         </div>
       )}
