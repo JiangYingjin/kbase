@@ -65,8 +65,11 @@ export function rewriteHref(href: string, relPath: string, source: string = "cur
 const TILDE_RE =
   /(~\/[\w\u4e00-\u9fa5.\-/]+\.md(?:#[\w\u4e00-\u9fa5\-]+)?)/g;
 
-/** 将 ~/.cursor/xxx.md、~/notes/xxx.md 或 docs/xxx.md 形式的路径文本转为 KBase 链接（存在性校验） */
-function buildPathLink(pathStr: string): { href: string; display: string } | null {
+/** 将 ~/.cursor/xxx.md、~/notes/xxx.md、docs/xxx.md 或相对当前文档目录的路径文本转为 KBase 链接（存在性校验） */
+function buildPathLink(
+  pathStr: string,
+  curRelPath = ""
+): { href: string; display: string } | null {
   const hashIdx = pathStr.indexOf("#");
   const file = hashIdx >= 0 ? pathStr.slice(0, hashIdx) : pathStr;
   const hash = hashIdx >= 0 ? pathStr.slice(hashIdx) : "";
@@ -86,6 +89,20 @@ function buildPathLink(pathStr: string): { href: string; display: string } | nul
     } else if (file.startsWith("docs/") && isIncluded(file, src)) {
       if (fs.existsSync(path.join(src.root, file))) {
         return { href: `/doc/${src.name}/${file}${hash}`, display: pathStr };
+      }
+    }
+  }
+  if (curRelPath) {
+    for (const src of loadSources()) {
+      const rel = path.posix
+        .normalize(path.posix.join(path.posix.dirname(curRelPath), file))
+        .replace(/^\.\//, "");
+      if (
+        rel !== file &&
+        isIncluded(rel, src) &&
+        fs.existsSync(path.join(src.root, rel))
+      ) {
+        return { href: `/doc/${src.name}/${rel}${hash}`, display: pathStr };
       }
     }
   }
@@ -122,13 +139,15 @@ export async function renderMarkdown(
     permalink: false,
   });
   md.core.ruler.after("inline", "tilde_path_links", (state) => {
+    const curRelPath =
+      (state as { env?: { relPath?: string } }).env?.relPath ?? "";
     for (const token of state.tokens) {
       if (token.type !== "inline" || !token.children) continue;
       const children = token.children;
       const newChildren: unknown[] = [];
       for (const child of children) {
         if (child.type === "code_inline") {
-          const link = buildPathLink(child.content);
+          const link = buildPathLink(child.content, curRelPath);
           if (link) {
             const open = new state.Token("link_open", "a", 1);
             open.attrSet("href", link.href);
@@ -152,7 +171,7 @@ export async function renderMarkdown(
         for (let i = 0; i < parts.length; i++) {
           const part = parts[i];
           if (i % 2 === 1) {
-            const link = buildPathLink(part);
+            const link = buildPathLink(part, curRelPath);
             if (link) {
               const open = new state.Token("link_open", "a", 1);
               open.attrSet("href", link.href);
