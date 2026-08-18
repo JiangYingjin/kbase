@@ -69,7 +69,7 @@ export function formatDocPath(source: string, relPath: string): string {
 export const SKIP_EXT = new Set([
   ".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".ico",
   ".pdf", ".zip", ".gz", ".tar", ".woff", ".woff2", ".ttf",
-  ".mp3", ".mp4", ".wav", ".db", ".sqlite",
+  ".mp3", ".mp4", ".wav", ".db", ".sqlite", ".pyc", ".pyo", ".so",
 ]);
 
 export const MAX_FILE_SIZE = 5 * 1024 * 1024;
@@ -77,6 +77,7 @@ export const MAX_FILE_SIZE = 5 * 1024 * 1024;
 export function isIncluded(relPath: string, src: SourceConfig): boolean {
   if (path.basename(relPath).startsWith(".")) return false;
   if (relPath.includes("/.")) return false;
+  if (relPath.includes("__pycache__")) return false;
   const ext = path.extname(relPath).toLowerCase();
   if (SKIP_EXT.has(ext)) return false;
   const top = relPath.split("/")[0];

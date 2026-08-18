@@ -420,6 +420,41 @@ function RecentFiles({ onSelect }: { onSelect: (path: string) => void }) {
     void loadPage(1);
   }, [loadPage]);
 
+  // 每分钟轮询最新变更：新文件增量插入头部（不打断滚动阅读）
+  useEffect(() => {
+    const poll = setInterval(() => {
+      void (async () => {
+        try {
+          const r = await fetch(
+            `/api/search?sort=mtime:desc&limit=${PAGE_SIZE}&page=1`
+          );
+          const d = await r.json();
+          const hits: Hit[] = d.hits ?? [];
+          if (hits.length === 0) return;
+          setItems((prev) => {
+            const known = new Set(prev.map((h) => h.path));
+            const fresh = hits.filter((h) => !known.has(h.path));
+            if (fresh.length === 0) return prev;
+            const newestMtime = prev[0]?.mtime ?? 0;
+            const freshNewer = fresh.filter((h) => h.mtime > newestMtime);
+            if (freshNewer.length === 0) return prev;
+            return [...freshNewer, ...prev];
+          });
+        } catch {
+          /* 轮询失败静默，下一轮重试 */
+        }
+      })();
+    }, 60000);
+    return () => clearInterval(poll);
+  }, []);
+
+  // 每分钟 tick：让 "X 分钟前" 相对时间自动走时
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setTick((x) => x + 1), 60000);
+    return () => clearInterval(t);
+  }, []);
+
   useEffect(() => {
     const el = sentinelRef.current;
     if (!el) return;
