@@ -330,12 +330,6 @@ export default function SearchBox({
               </div>
               <RecentFiles onSelect={onSelect} />
             </div>
-            <div>
-              <div className="px-1.5 pt-1 pb-1 text-[11px] font-medium text-gray-600 uppercase tracking-wide">
-                域索引节点
-              </div>
-              <PortalGrid onSelect={onSelect} />
-            </div>
           </div>
         ) : null}
         </div>
@@ -391,66 +385,94 @@ function BottomTab({
 }
 
 function RecentFiles({ onSelect }: { onSelect: (path: string) => void }) {
+  const PAGE_SIZE = 30;
   const [items, setItems] = useState<Hit[]>([]);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const sentinelRef = useRef<HTMLDivElement>(null);
+
+  const loadPage = useCallback(
+    async (p: number) => {
+      setLoading(true);
+      try {
+        const r = await fetch(
+          `/api/search?sort=mtime:desc&limit=${PAGE_SIZE}&page=${p}`
+        );
+        const d = await r.json();
+        const hits: Hit[] = d.hits ?? [];
+        setItems((prev) => {
+          const seen = new Set(prev.map((h) => h.path));
+          return [...prev, ...hits.filter((h) => !seen.has(h.path))];
+        });
+        setHasMore(hits.length >= PAGE_SIZE);
+        setPage(p);
+      } catch {
+        /* 加载失败静默，可再次触发 */
+      } finally {
+        setLoading(false);
+      }
+    },
+    []
+  );
+
   useEffect(() => {
-    fetch("/api/search?sort=mtime:desc&limit=15")
-      .then((r) => r.json())
-      .then((d) => setItems(d.hits ?? []))
-      .catch(() => {});
-  }, []);
-  if (items.length === 0) return null;
+    void loadPage(1);
+  }, [loadPage]);
+
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el) return;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting && hasMore && !loading) {
+          void loadPage(page + 1);
+        }
+      },
+      { rootMargin: "200px" }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [page, hasMore, loading, loadPage]);
+
+  if (items.length === 0 && !loading) return null;
   return (
-    <ul className="space-y-0.5">
-      {items.map((hit) => (
-        <li key={hit.path}>
-          <a
-            href={`/doc/${hit.path}`}
-            onClick={(e) => {
-              e.preventDefault();
-              onSelect(hit.path);
-            }}
-            className="flex items-baseline gap-2 px-2 py-1 rounded-md hover:bg-gray-100 cursor-pointer"
-          >
-            <span className="text-[12px] text-gray-800 truncate flex-1">
-              {hit.title}
-            </span>
-            <span className="text-[10px] text-gray-500 shrink-0">
-              {relTime(hit.mtime)}
-            </span>
-          </a>
-        </li>
-      ))}
-    </ul>
+    <div>
+      <ul className="space-y-0.5">
+        {items.map((hit) => (
+          <li key={hit.path}>
+            <a
+              href={`/doc/${hit.path}`}
+              onClick={(e) => {
+                e.preventDefault();
+                onSelect(hit.path);
+              }}
+              className="flex items-baseline gap-2 px-2 py-1 rounded-md hover:bg-gray-100 cursor-pointer"
+            >
+              <span className="text-[12px] text-gray-800 truncate flex-1">
+                {hit.title}
+              </span>
+              <span className="text-[10px] text-gray-500 shrink-0">
+                {relTime(hit.mtime)}
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+      {loading && (
+        <div className="px-2 py-2 text-[11px] text-gray-500 text-center">
+          加载中…
+        </div>
+      )}
+      {!loading && hasMore && (
+        <div ref={sentinelRef} className="h-4" aria-hidden="true" />
+      )}
+      {!hasMore && items.length > PAGE_SIZE && (
+        <div className="px-2 py-2 text-[11px] text-gray-400 text-center">
+          已加载全部
+        </div>
+      )}
+    </div>
   );
 }
 
-function PortalGrid({ onSelect }: { onSelect: (path: string) => void }) {
-  const [items, setItems] = useState<
-    Array<{ path: string; title: string; description: string }>
-  >([]);
-  useEffect(() => {
-    fetch("/api/meta?portal=1")
-      .then((r) => r.json())
-      .then((d) => setItems(d.items ?? []))
-      .catch(() => {});
-  }, []);
-  if (items.length === 0) return null;
-  return items.map((it) => (
-    <a
-      key={it.path}
-      href={`/doc/${it.path}`}
-      onClick={(e) => {
-        e.preventDefault();
-        onSelect(it.path);
-      }}
-      className="block rounded-md border border-edge bg-panel px-3 py-1.5 hover:border-accent/40 transition-colors cursor-pointer"
-    >
-      <div className="text-[12px] font-medium text-gray-800">{it.title}</div>
-      {it.description && (
-        <div className="mt-0.5 text-[10px] text-gray-600 line-clamp-1">
-          {it.description}
-        </div>
-      )}
-    </a>
-  ));
-}
