@@ -71,9 +71,15 @@ function buildPathLink(pathStr: string): { href: string; display: string } | nul
   const file = hashIdx >= 0 ? pathStr.slice(0, hashIdx) : pathStr;
   const hash = hashIdx >= 0 ? pathStr.slice(hashIdx) : "";
   for (const src of loadSources()) {
-    const prefix = `~/${path.basename(src.root)}/`;
+    const base = path.basename(src.root);
+    const prefix = `~/${base}/`;
     if (file.startsWith(prefix)) {
       const rel = file.slice(prefix.length);
+      if (isIncluded(rel, src) && fs.existsSync(path.join(src.root, rel))) {
+        return { href: `/doc/${src.name}/${rel}${hash}`, display: pathStr };
+      }
+    } else if (file.startsWith(`${base}/`)) {
+      const rel = file.slice(base.length + 1);
       if (isIncluded(rel, src) && fs.existsSync(path.join(src.root, rel))) {
         return { href: `/doc/${src.name}/${rel}${hash}`, display: pathStr };
       }
