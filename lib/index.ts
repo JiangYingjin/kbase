@@ -110,6 +110,9 @@ export async function buildRecord(
     throw new Error(`file too large: ${source}:${relPath} (${stat.size})`);
   }
   const buf = await fsp.readFile(absPath);
+  if (buf.includes(0)) {
+    throw new Error(`binary content (NUL byte): ${source}:${relPath}`);
+  }
   const contentHash = sha1(buf);
 
   const cached = await readCache(source, relPath, contentHash);

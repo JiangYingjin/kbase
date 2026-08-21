@@ -10,6 +10,8 @@ export interface SourceConfig {
   typePrefixRules?: Record<string, DocType>;
   indexPattern?: string;
   defaultType?: DocType;
+  /** 扩展名白名单（不含点，如 ["md","txt"]）；配置后仅索引命中扩展名的文件 */
+  extWhitelist?: string[];
 }
 
 const CONFIG_PATH =
@@ -75,6 +77,28 @@ export const SKIP_EXT = new Set([
   ".less", ".lua", ".ahk", ".ps1", ".bat", ".cmd", ".go", ".rs", ".c",
   ".cpp", ".h", ".hpp", ".java", ".kt", ".sql", ".ipynb", ".lock",
   ".ini", ".cfg", ".conf", ".env.example",
+  // Office / 富文档二进制
+  ".ppt", ".pptx", ".doc", ".docx", ".xls", ".xlsx", ".odt", ".ods", ".odp",
+  // 编译产物 / 二进制
+  ".rlib", ".rmeta", ".o", ".a", ".d", ".obj", ".lib", ".node",
+  ".wasm", ".dll", ".dylib", ".exe", ".class", ".jar",
+  ".whl", ".deb", ".rpm", ".7z", ".xz", ".bz2", ".zst",
+  ".bin", ".dat", ".data", ".idx",
+  // 模型权重 / 二进制数据
+  ".safetensors", ".pt", ".pth", ".onnx", ".gguf", ".model", ".pb", ".tflite",
+]);
+
+/** 构建产物/依赖目录：命中任意路径段即跳过 */
+export const SKIP_DIRS = new Set([
+  "node_modules",
+  "target",
+  "dist",
+  "build",
+  "out",
+  "coverage",
+  "vendor",
+  "__pycache__",
+  "_shots",
 ]);
 
 export const MAX_FILE_SIZE = 5 * 1024 * 1024;
@@ -83,8 +107,15 @@ export function isIncluded(relPath: string, src: SourceConfig): boolean {
   if (path.basename(relPath).startsWith(".")) return false;
   if (relPath.includes("/.")) return false;
   if (relPath.includes("__pycache__")) return false;
+  const parts = relPath.split("/");
+  for (const p of parts) {
+    if (SKIP_DIRS.has(p)) return false;
+  }
   const ext = path.extname(relPath).toLowerCase();
   if (SKIP_EXT.has(ext)) return false;
+  if (src.extWhitelist && !src.extWhitelist.includes(ext.slice(1).toLowerCase())) {
+    return false;
+  }
   const top = relPath.split("/")[0];
   if (src.include.includes(top)) return true;
   if (src.include.includes("*") && !top.startsWith(".")) return true;

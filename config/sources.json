@@ -18,7 +18,8 @@
       "root": "./content/notes",
       "include": ["*"],
       "includeRootMd": true,
-      "defaultType": "doc"
+      "defaultType": "doc",
+      "extWhitelist": ["md", "txt"]
     }
   ]
 }
