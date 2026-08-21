@@ -188,7 +188,7 @@ export default function SearchBox({
 
   return (
     <div className="h-full flex flex-col">
-      <div className="shrink-0 px-3.5 pt-3 pb-2 border-b border-edge bg-base">
+      <div className="shrink-0 px-3.5 pt-3 pb-2 border-b border-edge bg-surface">
         <div className="hidden lg:flex gap-1 mb-2">
           <TabButton active={tab === "search"} onClick={() => setTab("search")}>
             搜索
@@ -258,7 +258,7 @@ export default function SearchBox({
         )}
       </div>
 
-      <div className="lg:hidden shrink-0 border-t border-edge flex bg-base">
+      <div className="lg:hidden shrink-0 border-t border-edge flex bg-surface">
         <BottomTab active={tab === "search"} onClick={() => setTab("search")} label="搜索" />
         <BottomTab active={tab === "files"} onClick={() => setTab("files")} label="文件" />
       </div>

@@ -86,7 +86,7 @@ export default function KBaseShell() {
       <aside
         className={`${
           showRead ? "hidden" : "flex"
-        } lg:flex lg:w-[400px] lg:shrink-0 lg:h-full flex-col overflow-hidden bg-base ${
+        } lg:flex lg:w-[400px] lg:shrink-0 lg:h-full flex-col overflow-hidden bg-surface ${
           showRead ? "" : "h-full"
         }`}
       >
