@@ -18,6 +18,39 @@ interface Props {
   onBack?: () => void;
 }
 
+function decodeSafe(s: string): string {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
+}
+
+function normalizeHeading(s: string): string {
+  return s
+    .toLowerCase()
+    .replace(/[、：:，,。.！!？?（）()\[\]【】\s-]+/g, "");
+}
+
+/** 解析 URL hash 对应的锚点 id：精确匹配 → 编码匹配 → 标题模糊匹配（忽略标点） */
+function resolveAnchorId(doc: DocData, hash: string): string | null {
+  const raw = hash.startsWith("#") ? hash.slice(1) : hash;
+  if (!raw) return null;
+  if (document.getElementById(raw)) return raw;
+  try {
+    const encoded = encodeURIComponent(raw);
+    if (document.getElementById(encoded)) return encoded;
+  } catch {
+    /* 非法编码序列，忽略 */
+  }
+  const normalized = normalizeHeading(decodeSafe(raw));
+  if (!normalized) return null;
+  for (const t of doc.toc) {
+    if (normalizeHeading(t.text) === normalized) return t.id;
+  }
+  return null;
+}
+
 export default function DocViewer({ path, onNavigate, onReveal, onBack }: Props) {
   const [doc, setDoc] = useState<DocData | null>(null);
   const [loading, setLoading] = useState(false);
@@ -35,7 +68,7 @@ export default function DocViewer({ path, onNavigate, onReveal, onBack }: Props)
       setError(false);
       setDoc(null);
       try {
-        const res = await fetch(`/api/doc?path=${encodeURIComponent(p)}`, {
+        const res = await fetch(`/api/doc?path=${encodeURIComponent(p.split("#")[0])}`, {
           signal: controller.signal,
         });
         if (!res.ok) throw new Error("not found");
@@ -80,10 +113,40 @@ export default function DocViewer({ path, onNavigate, onReveal, onBack }: Props)
     }
   };
 
+  const scrollToId = useCallback((id: string) => {
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, []);
+
   const scrollToAnchor = (e: React.MouseEvent, id: string) => {
     e.preventDefault();
-    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    const target = `#${id}`;
+    if (window.location.hash !== target) {
+      window.history.replaceState(null, "", target);
+    }
+    scrollToId(id);
   };
+
+  // 深链 / 前进后退：文档渲染完成后按 URL hash 定位锚点
+  useEffect(() => {
+    if (!doc) return;
+    const hash = window.location.hash;
+    if (!hash) return;
+    const id = resolveAnchorId(doc, hash);
+    if (id) scrollToId(id);
+  }, [doc, scrollToId]);
+
+  // 文档内 #锚点 链接点击 / 手动改 hash：跟随定位
+  useEffect(() => {
+    const onHash = () => {
+      if (!doc) return;
+      const hash = window.location.hash;
+      if (!hash) return;
+      const id = resolveAnchorId(doc, hash);
+      if (id) scrollToId(id);
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, [doc, scrollToId]);
 
   if (loading) {
     return (
