@@ -10,7 +10,7 @@ export interface SourceConfig {
   typePrefixRules?: Record<string, DocType>;
   indexPattern?: string;
   defaultType?: DocType;
-  /** 扩展名白名单（不含点，如 ["md","txt"]）；配置后仅索引命中扩展名的文件 */
+  /** 该源在全局白名单（ALLOW_EXT）之外额外允许的扩展名（不含点，如 ["txt"]） */
   extWhitelist?: string[];
 }
 
@@ -68,24 +68,9 @@ export function formatDocPath(source: string, relPath: string): string {
   return `${source}:${relPath}`;
 }
 
-export const SKIP_EXT = new Set([
-  ".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".ico",
-  ".pdf", ".zip", ".gz", ".tar", ".woff", ".woff2", ".ttf",
-  ".mp3", ".mp4", ".wav", ".db", ".sqlite", ".pyc", ".pyo", ".so",
-  ".py", ".pyw", ".sh", ".bash", ".zsh", ".ts", ".tsx", ".js", ".jsx",
-  ".mjs", ".cjs", ".json", ".yaml", ".yml", ".toml", ".css", ".scss",
-  ".less", ".lua", ".ahk", ".ps1", ".bat", ".cmd", ".go", ".rs", ".c",
-  ".cpp", ".h", ".hpp", ".java", ".kt", ".sql", ".ipynb", ".lock",
-  ".ini", ".cfg", ".conf", ".env.example",
-  // Office / 富文档二进制
-  ".ppt", ".pptx", ".doc", ".docx", ".xls", ".xlsx", ".odt", ".ods", ".odp",
-  // 编译产物 / 二进制
-  ".rlib", ".rmeta", ".o", ".a", ".d", ".obj", ".lib", ".node",
-  ".wasm", ".dll", ".dylib", ".exe", ".class", ".jar",
-  ".whl", ".deb", ".rpm", ".7z", ".xz", ".bz2", ".zst",
-  ".bin", ".dat", ".data", ".idx",
-  // 模型权重 / 二进制数据
-  ".safetensors", ".pt", ".pth", ".onnx", ".gguf", ".model", ".pb", ".tflite",
+/** 全局扩展名白名单（含点）：仅收录命中扩展名的文件。当前只收 Markdown 系（md/mdc） */
+export const ALLOW_EXT = new Set([
+  ".md", ".mdc",
 ]);
 
 /** 构建产物/依赖目录：命中任意路径段即跳过 */
@@ -112,10 +97,10 @@ export function isIncluded(relPath: string, src: SourceConfig): boolean {
     if (SKIP_DIRS.has(p)) return false;
   }
   const ext = path.extname(relPath).toLowerCase();
-  if (SKIP_EXT.has(ext)) return false;
-  if (src.extWhitelist && !src.extWhitelist.includes(ext.slice(1).toLowerCase())) {
-    return false;
-  }
+  const extAllowed =
+    ALLOW_EXT.has(ext) ||
+    (src.extWhitelist ? src.extWhitelist.includes(ext.slice(1).toLowerCase()) : false);
+  if (!extAllowed) return false;
   const top = relPath.split("/")[0];
   if (src.include.includes(top)) return true;
   if (src.include.includes("*") && !top.startsWith(".")) return true;

@@ -1,14 +1,17 @@
 import path from "node:path";
 import type { DocType } from "./types";
 
+/**
+ * 已废弃（无引用，保留兼容）：从扩展名黑名单升级为白名单，
+ * 与 lib/sources.ts 的 ALLOW_EXT 保持一致。请统一使用 lib/sources.ts。
+ */
 export const CURSOR_ROOT = process.env.CURSOR_ROOT ?? "./content";
 
 export const INCLUDE_DIRS = ["docs", "rules", "skills", "scripts"];
 
-export const SKIP_EXT = new Set([
-  ".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".ico",
-  ".pdf", ".zip", ".gz", ".tar", ".woff", ".woff2", ".ttf",
-  ".mp3", ".mp4", ".wav", ".db", ".sqlite",
+/** 全局扩展名白名单（含点）：仅收录 Markdown 系（md/mdc） */
+export const ALLOW_EXT = new Set([
+  ".md", ".mdc",
 ]);
 
 export const MAX_FILE_SIZE = 5 * 1024 * 1024;
@@ -17,7 +20,7 @@ export function isIncluded(relPath: string): boolean {
   if (path.basename(relPath).startsWith(".")) return false;
   if (relPath.includes("/.")) return false;
   const ext = path.extname(relPath).toLowerCase();
-  if (SKIP_EXT.has(ext)) return false;
+  if (!ALLOW_EXT.has(ext)) return false;
   const top = relPath.split("/")[0];
   if (INCLUDE_DIRS.includes(top)) return true;
   if (path.extname(relPath).toLowerCase() === ".md" && !relPath.includes("/")) return true;
