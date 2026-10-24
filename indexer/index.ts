@@ -10,6 +10,26 @@ const MANAGE_PORT = Number(process.env.INDEXER_PORT ?? 8042);
 const SCAN_INTERVAL_MS = Number(process.env.SCAN_INTERVAL_MS ?? 30 * 60 * 1000);
 const DEBOUNCE_MS = 300;
 
+async function publishIndexUpdate(result: { reason: string; finishedAt: string; upserted: number; removed: number }): Promise<void> {
+  if (result.upserted === 0 && result.removed === 0) return;
+  const token = process.env.KBASE_EVENT_TOKEN;
+  if (!token) {
+    console.error("[indexer] KBASE_EVENT_TOKEN is missing; WebSocket clients will not be notified");
+    return;
+  }
+  try {
+    const response = await fetch("http://127.0.0.1:8041/__internal/index-updated", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ type: "index-updated", ...result }),
+      signal: AbortSignal.timeout(2000),
+    });
+    if (!response.ok) throw new Error(`web server returned ${response.status}`);
+  } catch (e) {
+    console.error("[indexer] WebSocket notification failed:", (e as Error).message);
+  }
+}
+
 let running = false;
 let pendingRescan = false;
 
@@ -23,6 +43,7 @@ async function runDiff(reason: string): Promise<void> {
   const start = Date.now();
   try {
     const r = await diffAndIndex();
+    await publishIndexUpdate({ reason, finishedAt: new Date().toISOString(), upserted: r.upserted, removed: r.removed });
     console.log(
       `[indexer] ${reason}: upserted=${r.upserted} removed=${r.removed} freshRender=${r.freshRendered} in ${Date.now() - start}ms`
     );

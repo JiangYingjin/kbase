@@ -59,20 +59,25 @@ export async function removeDocs(ids: string[]): Promise<void> {
   }
 }
 
-export async function getIndexedDocs(): Promise<Map<string, string>> {
+export interface IndexedDocState {
+  contentHash: string;
+  mtime: number;
+}
+
+export async function getIndexedDocs(): Promise<Map<string, IndexedDocState>> {
   const index = getMeili().index(MEILI_INDEX);
-  const out = new Map<string, string>();
+  const out = new Map<string, IndexedDocState>();
   let offset = 0;
   const LIMIT = 1000;
   for (;;) {
     const res = await index.getDocuments({
-      fields: ["path", "contentHash"],
+      fields: ["path", "contentHash", "mtime"],
       limit: LIMIT,
       offset,
     });
-    const docs = res.results as { path?: string; contentHash?: string }[];
+    const docs = res.results as { path?: string; contentHash?: string; mtime?: number }[];
     for (const d of docs) {
-      if (d.path) out.set(d.path, d.contentHash ?? "");
+      if (d.path) out.set(d.path, { contentHash: d.contentHash ?? "", mtime: d.mtime ?? 0 });
     }
     if (docs.length < LIMIT) break;
     offset += LIMIT;

@@ -41,6 +41,8 @@ const TYPE_LABEL: Record<string, string> = {
   root: "root",
 };
 
+const RECENT_PAGE_SIZE = 30;
+
 const TYPE_COLOR: Record<string, string> = {
   doc: "bg-blue-100 text-blue-700 border-blue-200",
   rule: "bg-amber-100 text-amber-700 border-amber-200",
@@ -385,19 +387,40 @@ function BottomTab({
 }
 
 function RecentFiles({ onSelect }: { onSelect: (path: string) => void }) {
-  const PAGE_SIZE = 30;
   const [items, setItems] = useState<Hit[]>([]);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
   const [loading, setLoading] = useState(false);
   const sentinelRef = useRef<HTMLDivElement>(null);
 
+  const refreshLatest = useCallback(async () => {
+    try {
+      const r = await fetch(`/api/search?sort=mtime:desc&limit=${RECENT_PAGE_SIZE}&page=1`, { cache: "no-store" });
+      const d = await r.json();
+      const hits: Hit[] = d.hits ?? [];
+      if (hits.length === 0) return;
+      setItems((prev) => {
+        const known = new Map(prev.map((hit) => [hit.path, hit]));
+        const changed = hits.filter((hit) => {
+          const current = known.get(hit.path);
+          return !current || hit.mtime > current.mtime;
+        });
+        if (changed.length === 0) return prev;
+        const changedPaths = new Set(changed.map((hit) => hit.path));
+        return [...changed, ...prev.filter((hit) => !changedPaths.has(hit.path))];
+      });
+    } catch {
+      /* WebSocket 与兜底刷新失败时保留当前列表 */
+    }
+  }, []);
+
   const loadPage = useCallback(
     async (p: number) => {
       setLoading(true);
       try {
         const r = await fetch(
-          `/api/search?sort=mtime:desc&limit=${PAGE_SIZE}&page=${p}`
+          `/api/search?sort=mtime:desc&limit=${RECENT_PAGE_SIZE}&page=${p}`,
+          { cache: "no-store" }
         );
         const d = await r.json();
         const hits: Hit[] = d.hits ?? [];
@@ -405,7 +428,7 @@ function RecentFiles({ onSelect }: { onSelect: (path: string) => void }) {
           const seen = new Set(prev.map((h) => h.path));
           return [...prev, ...hits.filter((h) => !seen.has(h.path))];
         });
-        setHasMore(hits.length >= PAGE_SIZE);
+        setHasMore(hits.length >= RECENT_PAGE_SIZE);
         setPage(p);
       } catch {
         /* 加载失败静默，可再次触发 */
@@ -420,33 +443,50 @@ function RecentFiles({ onSelect }: { onSelect: (path: string) => void }) {
     void loadPage(1);
   }, [loadPage]);
 
-  // 每分钟轮询最新变更：新文件增量插入头部（不打断滚动阅读）
+  // WebSocket 负责实时通知；连接恢复时立即补查，避免断线期间漏掉更新。
   useEffect(() => {
-    const poll = setInterval(() => {
-      void (async () => {
+    let closed = false;
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    let retryDelay = 1000;
+    let socket: WebSocket | null = null;
+
+    const connect = () => {
+      if (closed) return;
+      const url = new URL("/ws/index-events", window.location.href);
+      url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
+      socket = new WebSocket(url);
+      socket.addEventListener("open", () => {
+        retryDelay = 1000;
+        void refreshLatest();
+      });
+      socket.addEventListener("message", (event) => {
         try {
-          const r = await fetch(
-            `/api/search?sort=mtime:desc&limit=${PAGE_SIZE}&page=1`
-          );
-          const d = await r.json();
-          const hits: Hit[] = d.hits ?? [];
-          if (hits.length === 0) return;
-          setItems((prev) => {
-            const known = new Set(prev.map((h) => h.path));
-            const fresh = hits.filter((h) => !known.has(h.path));
-            if (fresh.length === 0) return prev;
-            const newestMtime = prev[0]?.mtime ?? 0;
-            const freshNewer = fresh.filter((h) => h.mtime > newestMtime);
-            if (freshNewer.length === 0) return prev;
-            return [...freshNewer, ...prev];
-          });
+          if (JSON.parse(String(event.data)).type === "index-updated") void refreshLatest();
         } catch {
-          /* 轮询失败静默，下一轮重试 */
+          /* 忽略格式错误的通知 */
         }
-      })();
-    }, 60000);
+      });
+      socket.addEventListener("close", () => {
+        if (closed) return;
+        retryTimer = setTimeout(connect, retryDelay);
+        retryDelay = Math.min(retryDelay * 2, 30_000);
+      });
+      socket.addEventListener("error", () => socket?.close());
+    };
+
+    connect();
+    return () => {
+      closed = true;
+      if (retryTimer) clearTimeout(retryTimer);
+      socket?.close();
+    };
+  }, [refreshLatest]);
+
+  // 长连接不可用时每 5 分钟对账一次，避免静默断线造成长期不刷新。
+  useEffect(() => {
+    const poll = setInterval(() => void refreshLatest(), 5 * 60_000);
     return () => clearInterval(poll);
-  }, []);
+  }, [refreshLatest]);
 
   // 每分钟 tick：让 "X 分钟前" 相对时间自动走时
   const [, setTick] = useState(0);
@@ -502,7 +542,7 @@ function RecentFiles({ onSelect }: { onSelect: (path: string) => void }) {
       {!loading && hasMore && (
         <div ref={sentinelRef} className="h-4" aria-hidden="true" />
       )}
-      {!hasMore && items.length > PAGE_SIZE && (
+      {!hasMore && items.length > RECENT_PAGE_SIZE && (
         <div className="px-2 py-2 text-[11px] text-gray-400 text-center">
           已加载全部
         </div>

@@ -172,7 +172,13 @@ export async function diffAndIndex(): Promise<DiffResult> {
     try {
       const { record, fresh } = await buildRecord(f.source, f.relPath, gitTimeMaps.get(f.source));
       if (fresh) freshRendered += 1;
-      if (fresh || indexed.get(record.path) !== record.contentHash) {
+      const indexedRecord = indexed.get(record.path);
+      if (
+        fresh ||
+        !indexedRecord ||
+        indexedRecord.contentHash !== record.contentHash ||
+        indexedRecord.mtime !== record.mtime
+      ) {
         toUpsert.push(record);
       }
     } catch (e) {
