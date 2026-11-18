@@ -32,6 +32,15 @@ async function publishIndexUpdate(result: { reason: string; finishedAt: string; 
 
 let running = false;
 let pendingRescan = false;
+let watcherReady = false;
+let watcherEvents = 0;
+let lastWatcherEventAt: string | null = null;
+let lastWatcherEvent: { type: string; path: string } | null = null;
+let lastRun: { reason: string; finishedAt: string; upserted: number; removed: number; freshRendered: number; durationMs: number } | null = null;
+
+function log(message: string): void {
+  console.log(`[indexer] ${new Date().toISOString()} ${message}`);
+}
 
 async function runDiff(reason: string): Promise<void> {
   if (running) {
@@ -44,9 +53,16 @@ async function runDiff(reason: string): Promise<void> {
   try {
     const r = await diffAndIndex();
     await publishIndexUpdate({ reason, finishedAt: new Date().toISOString(), upserted: r.upserted, removed: r.removed });
-    console.log(
-      `[indexer] ${reason}: upserted=${r.upserted} removed=${r.removed} freshRender=${r.freshRendered} in ${Date.now() - start}ms`
-    );
+    const durationMs = Date.now() - start;
+    lastRun = {
+      reason,
+      finishedAt: new Date().toISOString(),
+      upserted: r.upserted,
+      removed: r.removed,
+      freshRendered: r.freshRendered,
+      durationMs,
+    };
+    log(`${reason}: upserted=${r.upserted} removed=${r.removed} freshRender=${r.freshRendered} in ${durationMs}ms`);
   } catch (e) {
     console.error(`[indexer] ${reason} failed:`, e);
   } finally {
@@ -69,7 +85,11 @@ function startWatcher(): void {
     if (src.includeRootMd) watchPaths.push(path.join(src.root, "*.md"));
   }
   let timer: NodeJS.Timeout | null = null;
-  const schedule = () => {
+  const schedule = (type: string, changedPath: string) => {
+    watcherEvents += 1;
+    lastWatcherEventAt = new Date().toISOString();
+    lastWatcherEvent = { type, path: changedPath };
+    log(`watch event=${type} path=${changedPath}`);
     if (timer) clearTimeout(timer);
     timer = setTimeout(() => {
       timer = null;
@@ -81,13 +101,17 @@ function startWatcher(): void {
     ignoreInitial: true,
     awaitWriteFinish: { stabilityThreshold: 200, pollInterval: 50 },
   });
-  watcher.on("add", schedule);
-  watcher.on("change", schedule);
-  watcher.on("unlink", schedule);
-  watcher.on("addDir", schedule);
-  watcher.on("unlinkDir", schedule);
-  watcher.on("error", (e) => console.error("[indexer] watcher error:", e));
-  console.log(`[indexer] watching ${loadSources().map((s) => s.name).join(",")} (debounce ${DEBOUNCE_MS}ms)`);
+  watcher.on("add", (changedPath) => schedule("add", changedPath));
+  watcher.on("change", (changedPath) => schedule("change", changedPath));
+  watcher.on("unlink", (changedPath) => schedule("unlink", changedPath));
+  watcher.on("addDir", (changedPath) => schedule("addDir", changedPath));
+  watcher.on("unlinkDir", (changedPath) => schedule("unlinkDir", changedPath));
+  watcher.on("ready", () => {
+    watcherReady = true;
+    log(`watcher ready paths=${JSON.stringify(watchPaths)}`);
+  });
+  watcher.on("error", (e) => log(`watcher error=${e instanceof Error ? e.message : String(e)}`));
+  log(`watching sources=${loadSources().map((s) => s.name).join(",")} debounce=${DEBOUNCE_MS}ms paths=${JSON.stringify(watchPaths)}`);
 }
 
 function startManageServer(): void {
@@ -101,7 +125,17 @@ function startManageServer(): void {
     }
     if (req.method === "GET" && req.url === "/health") {
       res.writeHead(200, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ ok: true, busy: running }));
+      res.end(JSON.stringify({
+        ok: true,
+        busy: running,
+        watcher: {
+          ready: watcherReady,
+          events: watcherEvents,
+          lastEventAt: lastWatcherEventAt,
+          lastEvent: lastWatcherEvent,
+        },
+        lastRun,
+      }));
       return;
     }
     res.writeHead(404);
