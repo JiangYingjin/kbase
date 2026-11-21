@@ -3,7 +3,7 @@
 # 用法: bash scripts/bench-index.sh
 set -u
 BASE="${BASE:-http://127.0.0.1:8041}"
-CURSOR_ROOT="${CURSOR_ROOT:-./content}"
+AGENTS_ROOT="${AGENTS_ROOT:-${CURSOR_ROOT:-./content}}"
 TEST_DIR="docs"
 INDEXER_PID=$(pgrep -f 'indexer/index.ts' | tail -1)
 [ -z "$INDEXER_PID" ] && { echo "indexer 未运行"; exit 1; }
@@ -32,7 +32,7 @@ echo "===== 增量索引基准（indexer PID $INDEXER_PID） ====="
 
 # 1. 单文件创建（UUID 唯一词，避免 typo 容错误命中）
 UID_A=$(cat /proc/sys/kernel/random/uuid)
-F="$CURSOR_ROOT/$TEST_DIR/bench-temp-a.md"
+F="$AGENTS_ROOT/$TEST_DIR/bench-temp-a.md"
 printf '# Bench A\n唯一标记词 %s\n' "$UID_A" > "$F"
 B=$(jiffies "$INDEXER_PID"); S=$(date +%s%N)
 if wait_indexed "$UID_A" 1 30; then
@@ -58,7 +58,7 @@ UID_LAST=""
 B=$(jiffies "$INDEXER_PID"); S=$(date +%s%N)
 for i in $(seq 2 11); do
   uid=$(cat /proc/sys/kernel/random/uuid)
-  printf '# Bench %s\n批量标记 %s\n' "$i" "$uid" > "$CURSOR_ROOT/$TEST_DIR/bench-temp-$i.md"
+  printf '# Bench %s\n批量标记 %s\n' "$i" "$uid" > "$AGENTS_ROOT/$TEST_DIR/bench-temp-$i.md"
   UID_LAST="$uid"
 done
 if wait_indexed "$UID_LAST" 1 60; then
@@ -70,7 +70,7 @@ fi
 
 # 4. 批量删除（含单文件）
 B=$(jiffies "$INDEXER_PID"); S=$(date +%s%N)
-rm -f "$CURSOR_ROOT/$TEST_DIR"/bench-temp-*.md
+rm -f "$AGENTS_ROOT/$TEST_DIR"/bench-temp-*.md
 deadline=$(( $(date +%s) + 60 ))
 while [ "$(date +%s)" -lt "$deadline" ]; do
   t=$(search_total "$UID_LAST")

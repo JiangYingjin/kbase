@@ -65,7 +65,7 @@ export function rewriteHref(href: string, relPath: string, source: string = "cur
 const TILDE_RE =
   /(~\/[\w\u4e00-\u9fa5.\-/]+\.md(?:#[\w\u4e00-\u9fa5\-]+)?)/g;
 
-/** 将 ~/.cursor/xxx.md、~/notes/xxx.md、docs/xxx.md 或相对当前文档目录的路径文本转为 KBase 链接（存在性校验） */
+/** 将 ~/.agents/xxx.md、~/notes/xxx.md、docs/xxx.md 或相对当前文档目录的路径文本转为 KBase 链接（存在性校验） */
 function buildPathLink(
   pathStr: string,
   curRelPath = ""

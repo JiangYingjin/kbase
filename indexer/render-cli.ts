@@ -9,7 +9,7 @@ async function main(): Promise<void> {
     console.error("usage: pnpm render-cli <relative-path-in-cursor>");
     process.exit(1);
   }
-  const root = process.env.CURSOR_ROOT ?? "./content";
+  const root = process.env.AGENTS_ROOT ?? process.env.CURSOR_ROOT ?? "./content";
   const raw = await fsp.readFile(path.join(root, relPath), "utf8");
   const start = Date.now();
   const parsed = await renderMarkdown(raw, relPath);

@@ -5,7 +5,7 @@ import type { DocType } from "./types";
  * 已废弃（无引用，保留兼容）：从扩展名黑名单升级为白名单，
  * 与 lib/sources.ts 的 ALLOW_EXT 保持一致。请统一使用 lib/sources.ts。
  */
-export const CURSOR_ROOT = process.env.CURSOR_ROOT ?? "./content";
+export const CURSOR_ROOT = process.env.AGENTS_ROOT ?? process.env.CURSOR_ROOT ?? "./content";
 
 export const INCLUDE_DIRS = ["docs", "rules", "skills", "scripts"];
 

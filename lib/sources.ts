@@ -22,7 +22,7 @@ let cache: SourceConfig[] | null = null;
 
 export function loadSources(): SourceConfig[] {
   if (cache) return cache;
-  const legacyRoot = process.env.CURSOR_ROOT ?? "./content";
+  const legacyRoot = process.env.AGENTS_ROOT ?? process.env.CURSOR_ROOT ?? "./content";
   try {
     const raw = fs.readFileSync(CONFIG_PATH, "utf8");
     const parsed = JSON.parse(raw) as { sources: SourceConfig[] };
