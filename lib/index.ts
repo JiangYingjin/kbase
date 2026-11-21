@@ -97,6 +97,22 @@ export interface BuildResult {
   fresh: boolean;
 }
 
+/**
+ * 「最近更新」时间口径。`min` 取 git 提交时间与文件 mtime 的较早者：
+ * 批量 checkout / 整库路径改写会把其中一方刷成当日，取较早值可保住真实编辑时间，
+ * 同时让未提交改动不虚报为最新。
+ */
+function pickMtime(
+  gitMs: number | undefined,
+  statMs: number,
+  mode: SourceConfig["mtimeSource"] = "git"
+): number {
+  if (gitMs === undefined) return statMs;
+  if (mode === "stat") return statMs;
+  if (mode === "min") return Math.min(gitMs, statMs);
+  return gitMs;
+}
+
 export async function buildRecord(
   source: string,
   relPath: string,
@@ -139,7 +155,7 @@ export async function buildRecord(
     type: inferType(relPath, src),
     domain: inferDomain(relPath, src),
     isIndex: isIndexDoc(relPath, src),
-    mtime: gitTime?.get(relPath) ?? stat.mtimeMs,
+    mtime: pickMtime(gitTime?.get(relPath), stat.mtimeMs, src.mtimeSource),
     size: stat.size,
     contentHash,
     links: parsed.links,

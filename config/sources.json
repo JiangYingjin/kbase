@@ -13,7 +13,8 @@
         "scripts/": "script"
       },
       "indexPattern": "docs/index/*-index.md",
-      "defaultType": "doc"
+      "defaultType": "doc",
+      "mtimeSource": "min"
     },
     {
       "name": "notes",

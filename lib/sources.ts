@@ -14,6 +14,13 @@ export interface SourceConfig {
   typePrefixRules?: Record<string, DocType>;
   indexPattern?: string;
   defaultType?: DocType;
+  /**
+   * 「最近更新」时间口径：
+   * - `git`（默认）：该文件最后一次 git 提交时间
+   * - `stat`：文件系统 mtime
+   * - `min`：两者较早者，避免批量 checkout 或整库路径改写把时间刷成当日
+   */
+  mtimeSource?: "git" | "stat" | "min";
   /** 该源在全局白名单（ALLOW_EXT）之外额外允许的扩展名（不含点，如 ["txt"]） */
   extWhitelist?: string[];
 }
