@@ -1,7 +1,9 @@
 {
   "sources": [
     {
-      "name": "cursor",
+      "name": "agents",
+      "label": "Agents",
+      "aliases": ["cursor"],
       "root": "./content",
       "include": ["docs", "rules", "skills", "scripts"],
       "includeRootMd": true,
@@ -15,6 +17,7 @@
     },
     {
       "name": "notes",
+      "label": "Notes",
       "root": "./content/notes",
       "include": ["*"],
       "includeRootMd": true,

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Cursor Search 性能基准（本地直连 127.0.0.1:8041，不含网络噪声）
+# KBase Search 性能基准（本地直连 127.0.0.1:8041，不含网络噪声）
 # 用法: bash scripts/bench-search.sh [并发数] [每查询次数]
 # 输出: 场景矩阵单查耗时（min/p50/p95/p99）+ 并发压测 P50/P95/P99
 set -u

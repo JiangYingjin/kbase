@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getMeili, MEILI_INDEX } from "@/lib/meili";
+import { getSource } from "@/lib/sources";
 
 /** 时间衰减窗口（天）：180 天内线性衰减，更早的 boost 归零 */
 const RECENCY_DAYS = 180;
@@ -29,7 +30,8 @@ export async function GET(req: NextRequest) {
   const q = sp.get("q") ?? "";
   const type = sp.get("type") ?? "";
   const domain = sp.get("domain") ?? "";
-  const source = sp.get("source") ?? "";
+  const sourceParam = sp.get("source") ?? "";
+  const source = sourceParam ? (getSource(sourceParam)?.name ?? sourceParam) : "";
   const sort = sp.get("sort") ?? "";
   const limit = Math.min(50, Math.max(1, Number(sp.get("limit") ?? "30")));
   const page = Math.max(1, Number(sp.get("page") ?? "1"));

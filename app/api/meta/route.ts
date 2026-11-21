@@ -10,8 +10,10 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ items });
   }
   if (sp.get("sources") === "1") {
+    const sources = loadSources();
     return NextResponse.json({
-      sources: loadSources().map((s) => s.name),
+      sources: sources.map((s) => s.name),
+      labels: Object.fromEntries(sources.map((s) => [s.name, s.label ?? s.name])),
     });
   }
   const stats = await indexStats();

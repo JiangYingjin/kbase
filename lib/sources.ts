@@ -4,6 +4,10 @@ import type { DocType } from "./types";
 
 export interface SourceConfig {
   name: string;
+  /** 展示名（可选，默认等于 name） */
+  label?: string;
+  /** 兼容别名（如旧源名 cursor） */
+  aliases?: string[];
   root: string;
   include: string[];
   includeRootMd?: boolean;
@@ -35,7 +39,9 @@ export function loadSources(): SourceConfig[] {
   }
   cache = [
     {
-      name: "cursor",
+      name: "agents",
+      label: "Agents",
+      aliases: ["cursor"],
       root: legacyRoot,
       include: ["docs", "rules", "skills", "scripts"],
       includeRootMd: true,
@@ -52,16 +58,17 @@ export function loadSources(): SourceConfig[] {
 }
 
 export function getSource(name: string): SourceConfig | undefined {
-  return loadSources().find((s) => s.name === name);
+  return loadSources().find((s) => s.name === name || s.aliases?.includes(name));
 }
 
-/** "cursor:docs/xxx.md" -> { source: "cursor", relPath: "docs/xxx.md" }；无前缀默认 cursor */
+/** "agents:docs/xxx.md" -> { source: "agents", relPath: "docs/xxx.md" }；兼容旧前缀 cursor；无前缀默认 agents */
 export function parseDocPath(p: string): { source: string; relPath: string } {
   const idx = p.indexOf(":");
-  if (idx > 0 && getSource(p.slice(0, idx))) {
-    return { source: p.slice(0, idx), relPath: p.slice(idx + 1) };
+  if (idx > 0) {
+    const src = getSource(p.slice(0, idx));
+    if (src) return { source: src.name, relPath: p.slice(idx + 1) };
   }
-  return { source: "cursor", relPath: p };
+  return { source: "agents", relPath: p };
 }
 
 export function formatDocPath(source: string, relPath: string): string {

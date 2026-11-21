@@ -1,16 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import fsp from "node:fs/promises";
 import path from "node:path";
-import { loadSources } from "@/lib/sources";
+import { getSource } from "@/lib/sources";
 
 export async function GET(req: NextRequest) {
   const sp = req.nextUrl.searchParams;
-  const source = sp.get("source") ?? "cursor";
+  const requested = sp.get("source") ?? "agents";
   const dir = sp.get("dir") ?? "";
-  const src = loadSources().find((s) => s.name === source);
+  const src = getSource(requested);
   if (!src) {
     return NextResponse.json({ error: "unknown source" }, { status: 400 });
   }
+  const source = src.name;
   if (dir) {
     const top = dir.split("/")[0];
     if (!src.include.includes(top) && !src.include.includes("*")) {

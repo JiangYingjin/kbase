@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { DEFAULT_SOURCE, canonicalSource, sourceLabel } from "@/lib/source-labels";
 
 interface DocData {
   path: string;
@@ -55,7 +56,7 @@ export default function DocViewer({ path, onNavigate, onReveal, onBack }: Props)
   const [doc, setDoc] = useState<DocData | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
-  const [knownSources, setKnownSources] = useState<string[]>(["cursor"]);
+  const [knownSources, setKnownSources] = useState<string[]>([DEFAULT_SOURCE]);
   const abortRef = useRef<AbortController | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -97,7 +98,7 @@ export default function DocViewer({ path, onNavigate, onReveal, onBack }: Props)
   useEffect(() => {
     fetch("/api/meta?sources=1")
       .then((r) => r.json())
-      .then((d) => setKnownSources(d.sources ?? ["cursor"]))
+      .then((d) => setKnownSources(d.sources ?? [DEFAULT_SOURCE]))
       .catch(() => {});
   }, []);
 
@@ -106,8 +107,9 @@ export default function DocViewer({ path, onNavigate, onReveal, onBack }: Props)
     const target = href.replace(/^\/doc\//, "");
     if (!target) return;
     const seg = target.split("/");
-    if (knownSources.includes(seg[0])) {
-      onNavigate(`${seg[0]}:${seg.slice(1).join("/")}`);
+    const canonical = canonicalSource(seg[0]);
+    if (knownSources.includes(seg[0]) || knownSources.includes(canonical)) {
+      onNavigate(`${canonical}:${seg.slice(1).join("/")}`);
     } else {
       onNavigate(target);
     }
@@ -173,7 +175,7 @@ export default function DocViewer({ path, onNavigate, onReveal, onBack }: Props)
     );
   }
 
-  const breadcrumbSource = doc.path.includes(":") ? doc.path.split(":")[0] : "cursor";
+  const breadcrumbSource = doc.path.includes(":") ? doc.path.split(":")[0] : DEFAULT_SOURCE;
   const breadcrumbRel = doc.path.includes(":") ? doc.path.split(":")[1] : doc.path;
   const breadcrumbs = breadcrumbRel.split("/");
   const showToc = doc.toc.length > 1;
@@ -204,7 +206,7 @@ export default function DocViewer({ path, onNavigate, onReveal, onBack }: Props)
           title="在文件树中定位"
           className="flex items-center gap-1.5 text-xs text-gray-700 font-mono mb-2.5 flex-wrap cursor-pointer hover:text-accent transition-colors w-fit"
         >
-          <span className="text-teal-700">{breadcrumbSource}</span>
+          <span className="text-teal-700">{sourceLabel(breadcrumbSource)}</span>
           <span className="text-gray-500">/</span>
           {breadcrumbs.map((seg, i) => {
             const isLast = i === breadcrumbs.length - 1;

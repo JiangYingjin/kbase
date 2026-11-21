@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useState } from "react";
 import SearchBox from "./SearchBox";
 import DocViewer from "./DocViewer";
+import { DEFAULT_SOURCE, canonicalSource } from "@/lib/source-labels";
 
-const DEFAULT_SOURCES = ["cursor"];
+const DEFAULT_SOURCES = [DEFAULT_SOURCE];
 
 function parseFromLocation(sources: string[]): string | null {
   const path = window.location.pathname;
@@ -17,10 +18,11 @@ function parseFromLocation(sources: string[]): string | null {
     }
     if (!rest) return null;
     const first = rest.split("/")[0];
-    if (sources.includes(first)) {
-      return `${first}:${rest.slice(first.length + 1)}`;
+    const canonical = canonicalSource(first);
+    if (sources.includes(canonical) && (first === canonical || first === "cursor")) {
+      return `${canonical}:${rest.slice(first.length + 1)}`;
     }
-    return `cursor:${rest}`;
+    return `${DEFAULT_SOURCE}:${rest}`;
   }
   return new URLSearchParams(window.location.search).get("doc");
 }
@@ -31,6 +33,18 @@ export default function KBaseShell() {
   const [reveal, setReveal] = useState<string | null>(null);
   // 移动端视图：browse（浏览）| read（阅读）；桌面双栏不受影响
   const [view, setView] = useState<"browse" | "read">("browse");
+
+  // 旧 URL 兼容：/doc/cursor/... -> /doc/agents/...
+  useEffect(() => {
+    const p = window.location.pathname;
+    if (p.startsWith("/doc/cursor/")) {
+      window.history.replaceState(
+        { kbase: true },
+        "",
+        `/doc/${DEFAULT_SOURCE}/` + p.slice("/doc/cursor/".length)
+      );
+    }
+  }, []);
 
   // 初始解析（sources 加载完成后定位深链文档）
   useEffect(() => {

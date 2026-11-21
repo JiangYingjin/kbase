@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { loadUiState, updateUiState } from "@/lib/ui-state";
+import { DEFAULT_SOURCE, canonicalSource, sourceLabel } from "@/lib/source-labels";
 
 interface TreeNode {
   name: string;
@@ -59,7 +60,7 @@ export default function FileBrowser({
         const data = await res.json();
         if (cancelled) return;
         const includeRes = await Promise.all(
-          (data.sources ?? ["cursor"]).map(async (name: string) => {
+          (data.sources ?? [DEFAULT_SOURCE]).map(async (name: string) => {
             const tr = await fetch(`/api/tree?source=${encodeURIComponent(name)}&dir=`);
             const td = await tr.json();
             const dirs: TreeNode[] = (td.dirs ?? [])
@@ -96,7 +97,7 @@ export default function FileBrowser({
   useEffect(() => {
     if (!revealPath) return;
     const idx = revealPath.indexOf(":");
-    const source = idx > 0 ? revealPath.slice(0, idx) : "cursor";
+    const source = canonicalSource(idx > 0 ? revealPath.slice(0, idx) : DEFAULT_SOURCE);
     const rel = idx > 0 ? revealPath.slice(idx + 1) : revealPath;
     const parts = rel.split("/");
     const chain: string[] = [];

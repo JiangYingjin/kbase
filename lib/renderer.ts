@@ -47,7 +47,7 @@ interface TokenLike {
   attrSet(name: string, value: string): void;
 }
 
-export function rewriteHref(href: string, relPath: string, source: string = "cursor"): string {
+export function rewriteHref(href: string, relPath: string, source: string = "agents"): string {
   if (/^(https?:|mailto:|tel:|#)/i.test(href)) return href;
   if (href.startsWith("/doc/")) return href;
   const hashIdx = href.indexOf("#");
@@ -74,19 +74,22 @@ function buildPathLink(
   const file = hashIdx >= 0 ? pathStr.slice(0, hashIdx) : pathStr;
   const hash = hashIdx >= 0 ? pathStr.slice(hashIdx) : "";
   for (const src of loadSources()) {
-    const base = path.basename(src.root);
-    const prefix = `~/${base}/`;
-    if (file.startsWith(prefix)) {
-      const rel = file.slice(prefix.length);
-      if (isIncluded(rel, src) && fs.existsSync(path.join(src.root, rel))) {
-        return { href: `/doc/${src.name}/${rel}${hash}`, display: pathStr };
+    const bases = [path.basename(src.root), ...(src.aliases ?? [])];
+    for (const base of bases) {
+      const prefix = `~/${base}/`;
+      if (file.startsWith(prefix)) {
+        const rel = file.slice(prefix.length);
+        if (isIncluded(rel, src) && fs.existsSync(path.join(src.root, rel))) {
+          return { href: `/doc/${src.name}/${rel}${hash}`, display: pathStr };
+        }
+      } else if (file.startsWith(`${base}/`)) {
+        const rel = file.slice(base.length + 1);
+        if (isIncluded(rel, src) && fs.existsSync(path.join(src.root, rel))) {
+          return { href: `/doc/${src.name}/${rel}${hash}`, display: pathStr };
+        }
       }
-    } else if (file.startsWith(`${base}/`)) {
-      const rel = file.slice(base.length + 1);
-      if (isIncluded(rel, src) && fs.existsSync(path.join(src.root, rel))) {
-        return { href: `/doc/${src.name}/${rel}${hash}`, display: pathStr };
-      }
-    } else if (file.startsWith("docs/") && isIncluded(file, src)) {
+    }
+    if (file.startsWith("docs/") && isIncluded(file, src)) {
       if (fs.existsSync(path.join(src.root, file))) {
         return { href: `/doc/${src.name}/${file}${hash}`, display: pathStr };
       }
@@ -112,7 +115,7 @@ function buildPathLink(
 export async function renderMarkdown(
   raw: string,
   relPath: string,
-  source: string = "cursor"
+  source: string = "agents"
 ): Promise<ParsedDoc> {
   let data: Record<string, unknown> = {};
   let content = raw;

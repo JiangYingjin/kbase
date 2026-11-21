@@ -3,6 +3,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import FileBrowser from "./FileBrowser";
 import { loadUiState, updateUiState } from "@/lib/ui-state";
+import { DEFAULT_SOURCE, canonicalSource, sourceLabel } from "@/lib/source-labels";
+
+/** source:rel -> /doc/<source>/<rel>（Recent 等直接拼 href 时使用） */
+function docHref(path: string): string {
+  return `/doc/${path.replace(":", "/")}`;
+}
 
 interface Hit {
   path: string;
@@ -133,7 +139,7 @@ export default function SearchBox({
   useEffect(() => {
     fetch("/api/meta?sources=1")
       .then((r) => r.json())
-      .then((d) => setSources(d.sources ?? []))
+      .then((d) => setSources(d.sources ?? [DEFAULT_SOURCE]))
       .catch(() => {});
   }, []);
 
@@ -143,7 +149,7 @@ export default function SearchBox({
     if (s.tab === "search" || s.tab === "files") setTab(s.tab);
     if (typeof s.q === "string") setQ(s.q);
     if (typeof s.filter === "string") setFilter(s.filter);
-    if (typeof s.sourceFilter === "string") setSourceFilter(s.sourceFilter);
+    if (typeof s.sourceFilter === "string") setSourceFilter(canonicalSource(s.sourceFilter));
   }, []);
 
   // 防抖保存界面状态
@@ -253,7 +259,7 @@ export default function SearchBox({
                     : "bg-panel text-gray-600 border-edge hover:border-teal-300"
                 }`}
               >
-                {src === "" ? "全部源" : src}
+                {src === "" ? "全部源" : sourceLabel(src)}
               </button>
             ))}
           </div>
@@ -279,7 +285,7 @@ export default function SearchBox({
             {results.map((hit, i) => (
               <li key={hit.path}>
                 <a
-                  href={`/doc/${hit.path}`}
+                  href={docHref(hit.path)}
                   onClick={(e) => {
                     e.preventDefault();
                     onSelect(hit.path);
@@ -292,9 +298,9 @@ export default function SearchBox({
                   }`}
                 >
                   <div className="flex items-center gap-1.5">
-                    {hit.source && hit.source !== "cursor" && (
+                    {hit.source && hit.source !== DEFAULT_SOURCE && (
                       <span className="text-[9px] px-1 py-px rounded border bg-teal-50 text-teal-600 border-teal-200">
-                        {hit.source}
+                        {sourceLabel(hit.source)}
                       </span>
                     )}
                     <span
@@ -517,7 +523,7 @@ function RecentFiles({ onSelect }: { onSelect: (path: string) => void }) {
         {items.map((hit) => (
           <li key={hit.path}>
             <a
-              href={`/doc/${hit.path}`}
+              href={docHref(hit.path)}
               onClick={(e) => {
                 e.preventDefault();
                 onSelect(hit.path);

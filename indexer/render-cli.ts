@@ -6,7 +6,7 @@ import { renderMarkdown } from "../lib/renderer";
 async function main(): Promise<void> {
   const relPath = process.argv[2];
   if (!relPath) {
-    console.error("usage: pnpm render-cli <relative-path-in-cursor>");
+    console.error("usage: pnpm render-cli <relative-path-in-agents>");
     process.exit(1);
   }
   const root = process.env.AGENTS_ROOT ?? process.env.CURSOR_ROOT ?? "./content";
