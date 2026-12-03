@@ -3,14 +3,29 @@
     {
       "name": "agents",
       "label": "Agents",
-      "aliases": ["cursor"],
+      "aliases": [
+        "cursor"
+      ],
       "root": "./content",
-      "include": ["docs", "rules", "skills", "scripts"],
+      "include": [
+        "docs",
+        "rules",
+        "skills",
+        "scripts",
+        "memory",
+        "intents"
+      ],
+      "exclude": [
+        "memory/inbox",
+        "memory/archive"
+      ],
       "includeRootMd": true,
       "typePrefixRules": {
         "rules/": "rule",
         "skills/": "skill",
-        "scripts/": "script"
+        "scripts/": "script",
+        "memory/": "memory",
+        "intents/": "intent"
       },
       "indexPattern": "docs/index/*-index.md",
       "defaultType": "doc",
@@ -20,7 +35,9 @@
       "name": "notes",
       "label": "Notes",
       "root": "./content/notes",
-      "include": ["*"],
+      "include": [
+        "*"
+      ],
       "includeRootMd": true,
       "defaultType": "doc"
     }
