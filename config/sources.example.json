@@ -1,0 +1,13 @@
+{
+  "sources": [
+    {
+      "name": "handbook",
+      "label": "Handbook",
+      "root": "./content",
+      "include": ["*"],
+      "includeRootMd": true,
+      "defaultType": "doc",
+      "mtimeSource": "stat"
+    }
+  ]
+}

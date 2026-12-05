@@ -4,7 +4,7 @@
 set -u
 BASE="${BASE:-http://127.0.0.1:8041}"
 AGENTS_ROOT="${AGENTS_ROOT:-${CURSOR_ROOT:-./content}}"
-TEST_DIR="docs"
+TEST_DIR="${TEST_DIR:-.}"
 INDEXER_PID=$(pgrep -f 'indexer/index.ts' | tail -1)
 [ -z "$INDEXER_PID" ] && { echo "indexer 未运行"; exit 1; }
 

@@ -8,7 +8,8 @@
     "build": "next build",
     "serve": "tsx server.ts",
     "indexer": "tsx indexer/index.ts",
-    "render-cli": "tsx indexer/render-cli.ts"
+    "render-cli": "tsx indexer/render-cli.ts",
+    "index": "tsx scripts/one-shot-index.ts"
   },
   "dependencies": {
     "chokidar": "^4.0.3",

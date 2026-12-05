@@ -33,7 +33,8 @@ let cache: SourceConfig[] | null = null;
 
 export function loadSources(): SourceConfig[] {
   if (cache) return cache;
-  const legacyRoot = process.env.AGENTS_ROOT ?? process.env.CURSOR_ROOT ?? "./content";
+  const legacyRoot =
+    process.env.AGENTS_ROOT ?? process.env.CURSOR_ROOT ?? path.join(process.cwd(), "content");
   try {
     const raw = fs.readFileSync(CONFIG_PATH, "utf8");
     const parsed = JSON.parse(raw) as { sources: SourceConfig[] };
@@ -46,18 +47,11 @@ export function loadSources(): SourceConfig[] {
   }
   cache = [
     {
-      name: "agents",
-      label: "Agents",
-      aliases: ["cursor"],
+      name: "content",
+      label: "Content",
       root: legacyRoot,
-      include: ["docs", "rules", "skills", "scripts"],
+      include: ["*"],
       includeRootMd: true,
-      typePrefixRules: {
-        "rules/": "rule",
-        "skills/": "skill",
-        "scripts/": "script",
-      },
-      indexPattern: "docs/index/*-index.md",
       defaultType: "doc",
     },
   ];

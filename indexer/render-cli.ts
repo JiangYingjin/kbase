@@ -6,10 +6,11 @@ import { renderMarkdown } from "../lib/renderer";
 async function main(): Promise<void> {
   const relPath = process.argv[2];
   if (!relPath) {
-    console.error("usage: pnpm render-cli <relative-path-in-agents>");
+    console.error("usage: pnpm render-cli <relative-path>");
     process.exit(1);
   }
-  const root = process.env.AGENTS_ROOT ?? process.env.CURSOR_ROOT ?? "./content";
+  const root =
+    process.env.AGENTS_ROOT ?? process.env.CURSOR_ROOT ?? path.join(process.cwd(), "content");
   const raw = await fsp.readFile(path.join(root, relPath), "utf8");
   const start = Date.now();
   const parsed = await renderMarkdown(raw, relPath);
