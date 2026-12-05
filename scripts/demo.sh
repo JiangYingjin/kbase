@@ -53,7 +53,8 @@ case "$cmd" in
         echo "demo already running (pid $(cat "$DEMO_PIDFILE"))" >&2
         exit 1
       fi
-      nohup pnpm serve >"/tmp/kbase-demo.log" 2>&1 &
+      # setsid 让 pnpm 与 node 进入同一进程组，stop 时按组回收，避免只杀 wrapper
+      setsid pnpm serve >"/tmp/kbase-demo.log" 2>&1 &
       echo $! >"$DEMO_PIDFILE"
       echo "==> demo started on http://127.0.0.1:$DEMO_PORT (pid $(cat "$DEMO_PIDFILE"), log /tmp/kbase-demo.log)"
     else
@@ -68,9 +69,10 @@ case "$cmd" in
     fi
     pid="$(cat "$DEMO_PIDFILE")"
     if kill -0 "$pid" 2>/dev/null; then
-      kill "$pid"
-      timeout 5 bash -c "while kill -0 $pid 2>/dev/null; do sleep 0.2; done" || kill -9 "$pid" 2>/dev/null || true
+      kill -TERM -- "-$pid" 2>/dev/null || kill "$pid"
+      timeout 8 bash -c "while kill -0 $pid 2>/dev/null; do sleep 0.2; done" || kill -9 -- "-$pid" 2>/dev/null || true
       echo "==> stopped (pid $pid)"
+      ss -tlnp 2>/dev/null | grep -E ":$DEMO_PORT\\b" && echo "warning: port $DEMO_PORT still listening" || true
     else
       echo "stale pidfile (pid $pid not running)"
     fi
