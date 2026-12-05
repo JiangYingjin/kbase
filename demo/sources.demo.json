@@ -1,0 +1,13 @@
+{
+  "sources": [
+    {
+      "name": "demo",
+      "label": "Demo",
+      "root": "./demo/docs",
+      "include": ["*"],
+      "includeRootMd": true,
+      "defaultType": "doc",
+      "mtimeSource": "stat"
+    }
+  ]
+}

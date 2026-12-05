@@ -2,7 +2,8 @@ import { MeiliSearch } from "meilisearch";
 import type { DocRecord } from "./types";
 
 export const MEILI_HOST = process.env.MEILI_HOST ?? "http://127.0.0.1:8040";
-export const MEILI_INDEX = "kbase";
+/** 索引名可用 MEILI_INDEX 覆盖；demo 使用独立索引（如 kbase_demo）避免污染生产索引 */
+export const MEILI_INDEX = process.env.MEILI_INDEX ?? "kbase";
 
 let client: MeiliSearch | null = null;
 
